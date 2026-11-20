@@ -197,7 +197,7 @@ Styles are Blueprint **classes**, so they cascade through inheritance:
 
 State resolution priority is `Disabled > Hovered > Selected > Normal`: the hover always shows while the cursor is on top, the selected look shows when the cursor is elsewhere. Per-instance `StateOverrides` swap individual states on one widget without a new style set.
 
-States propagate: a row widget (a UserWidget option) forwards its hover/selection to the widgets returned by `GetLinkedSelectables`, so its inner texts light up with it, regardless of their own `Selectable` flag.
+States propagate: a row widget (a UserWidget option) forwards its hover/selection to the widgets returned by `GetLinkedSelectables`, so its inner texts light up with it, regardless of their own `Selectable` flag. A host that is not a navigable widget (a list that marks its own rows) gives a text its hovered look with **Set Widget Hovered**.
 
 ### 5. Button Prompts with Inline Icons
 

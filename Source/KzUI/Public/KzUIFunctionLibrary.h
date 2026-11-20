@@ -28,6 +28,10 @@ public:
 	UFUNCTION(Category = "KzUI", BlueprintCallable)
 	static bool ProjectWorldLocationToViewport(UUserWidget* Widget, FVector WorldLocation, FVector2D& ViewportPosition, bool bClampInsideViewport = false, float ClampOffset = 0.0f);
 
+	/** Gives a selectable widget, such as a KzTextBlock, and its linked selectables their hovered look or takes it away, for a host that is not a navigable widget. */
+	UFUNCTION(Category = "KzUI|Navigation", BlueprintCallable)
+	static void SetWidgetHovered(UWidget* Widget, bool bHovered);
+
 	/** Internal: used by the Switch on Option node expansion. */
 	UFUNCTION(BlueprintPure, meta = (BlueprintInternalUseOnly = "true"))
 	static bool IsWidgetNamed(const UWidget* Widget, FName Name);

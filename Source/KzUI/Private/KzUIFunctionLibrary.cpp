@@ -3,6 +3,7 @@
 #include "KzUIFunctionLibrary.h"
 #include "KzUIInputSettings.h"
 #include "KzUIInputSubsystem.h"
+#include "KzSelectableWidgetInterface.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
@@ -61,6 +62,11 @@ public:
 bool UKzUIFunctionLibrary::IsWidgetNamed(const UWidget* Widget, FName Name)
 {
 	return Widget && Widget->GetFName() == Name;
+}
+
+void UKzUIFunctionLibrary::SetWidgetHovered(UWidget* Widget, bool bHovered)
+{
+	IKzSelectableWidgetInterface::Hover(Widget, bHovered);
 }
 
 EKzUIInputType UKzUIFunctionLibrary::GetInputFromKeyEvent(const FKeyEvent& InKeyEvent)
