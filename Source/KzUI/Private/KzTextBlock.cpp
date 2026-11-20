@@ -8,6 +8,7 @@
 #include "KzUIInputSettings.h"
 #include "KzUIInputSubsystem.h"
 
+#include "Blueprint/UserWidget.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Internationalization/BreakIterator.h"
@@ -416,6 +417,11 @@ void UKzTextBlock::RebuildContent()
 	{
 		AddTextBlock(FString());
 	}
+
+	// Rebuilt from a widget's tick, the new pieces are painted in this same pass: unmeasured, that frame shows them in the
+	// fallback font and piled at the box's corner
+	const UUserWidget* Owner = GetTypedOuter<UUserWidget>();
+	MyBox->SlatePrepass(Owner ? Owner->GetCachedGeometry().Scale : FSlateApplication::Get().GetApplicationScale());
 }
 
 bool UKzTextBlock::TakeNewLine()
