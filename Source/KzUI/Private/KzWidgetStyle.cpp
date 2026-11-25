@@ -3,8 +3,10 @@
 #include "KzWidgetStyle.h"
 #include "KzTextStyle.h"
 
+#include "Components/Widget.h"
 #include "Curves/CurveFloat.h"
 #include "Types/SlateEnums.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/SWidget.h"
 
 const UKzWidgetStyle* UKzWidgetStyleSet::GetLook(EKzUIWidgetState State) const
@@ -195,4 +197,19 @@ void FKzStyleAnimator::Stop()
 	}
 	Timer.Reset();
 	TimerWidget.Reset();
+}
+
+TSharedRef<SWidget> FKzStyleAnimator::WrapContent(const UWidget* Owner, const TSharedRef<SWidget>& Content)
+{
+	// A self-only hit test invisibility on the box would still let the content be hit
+	const TWeakObjectPtr<const UWidget> WeakOwner(Owner);
+	Content->SetVisibility(TAttribute<EVisibility>::CreateLambda([WeakOwner]()
+		{
+			return WeakOwner.IsValid() && WeakOwner->GetVisibility() == ESlateVisibility::Visible ? EVisibility::Visible : EVisibility::HitTestInvisible;
+		}
+	));
+	return SNew(SBox)
+		[
+			Content
+		];
 }

@@ -100,6 +100,7 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 - **`IKzSelectableWidgetInterface`**: what makes a widget an option, providing hover/selection notifications, linked selectables (style propagation to inner widgets), `CanBeSelected` (hover-only rows), and input claiming (`WantsInput` / `HandleInput`) so a hovered row can consume Left/Right for itself.
 - **`UKzTextBlock`**: TextBlock with per-state class-based styles that blend and loop, inline input icons parsed from tokens (`"Press {Accept} to join"`), per-word auto wrap, justification-aware spacing, auto icon sizing, and linked widgets that share its hover and selection.
 - **`UKzImage` / `UKzInputIcon` / `UKzUIFlipbook`**: image with per-state looks, soft-texture streaming helpers, flipbook playback synced to a global clock, dynamic material parameter access; the input icon resolves itself from the icon theme and refreshes on device changes.
+- **`UKzProgressBar`**: progress bar with per-state looks, so a slider row's bar reacts with its texts.
 
 ### Themes and styles
 
@@ -219,6 +220,8 @@ Ornaments and pointers around an option follow its state too:
 3. Add the images to the **Linked Widgets** of the option's `KzTextBlock`. Inside a row widget (`KzOptionWidget`) this is automatic, as the row links every inner selectable.
 
 A pointer made of text (`>`) is a non-selectable `KzTextBlock` with its own style set and a motion on its hovered look, linked the same way.
+
+A text look can fill a widget style set too, and its color then tints a `KzImage` and fills a **`KzProgressBar`**, blending with the same transition. A slider row's bar follows its labels exactly with a `WSS_SliderBar` whose `Normal` and `Hovered` are `TS_Menu` and `TS_Menu_Hovered`: name the bar `Bar` and `KzSlider` drives it as usual.
 
 ### 5. Button Prompts with Inline Icons
 
@@ -441,6 +444,7 @@ KzUI/
 │   │   │   ├── KzTextStyle.h             # Text styles and text style sets
 │   │   │   ├── KzWidgetStyle.h           # Widget looks: transitions, motions, style sets
 │   │   │   ├── KzImage.h / KzInputIcon.h / KzUIFlipbook.h
+│   │   │   ├── KzProgressBar.h           # Progress bar with per-state looks
 │   │   │   ├── KzUIIconTheme.h / KzUISoundTheme.h
 │   │   │   ├── KzOptionWidgets.h         # Settings rows: spinner, slider, toggle
 │   │   │   ├── KzSettingsLibrary.h       # GameUserSettings wrappers

@@ -19,8 +19,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzImageSignature, UKzImage*, Image)
  * and optional flipbook playback. Looping flipbooks play automatically, synced to a global
  * clock so every instance of the same flipbook stays in phase.
  *
- * A style set gives it per-state looks (transform, opacity, loops). It is never an option itself:
- * states arrive from the option it belongs to, a KzOptionWidget row or a KzTextBlock's Linked Widgets.
+ * A style set gives it per-state looks (transform, opacity, loops, and the colour of a text look as
+ * its tint). It is never an option itself: states arrive from the option it belongs to, a
+ * KzOptionWidget row or a KzTextBlock's Linked Widgets.
  */
 UCLASS(meta = (PrioritizeCategories = "Image Style"))
 class KZUI_API UKzImage : public UImage, public IKzSelectableWidgetInterface
@@ -152,4 +153,7 @@ private:
 
 	/** Takes the look of the current state, blending into it with bAnimate. */
 	void ApplyStyle(bool bAnimate);
+
+	/** Writes the animator's pose: a text look's colour as the tint with bColors, transform and opacity always. */
+	void ApplyPose(bool bColors);
 };

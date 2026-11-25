@@ -13,6 +13,7 @@
 class FActiveTimerHandle;
 class SWidget;
 class UCurveFloat;
+class UWidget;
 
 /** How a widget blends into a look from the one it had. */
 USTRUCT(BlueprintType)
@@ -120,7 +121,7 @@ public:
 	FKzUITransition Transition;
 };
 
-/** Per-state looks for a KzImage. Unset states fall back to Normal. Subclasses may override individual states. */
+/** Per-state looks for a KzImage or a KzProgressBar. A text look also gives its colour, as the image's tint or the bar's fill. Unset states fall back to Normal. Subclasses may override individual states. */
 UCLASS(Abstract, Blueprintable, BlueprintType)
 class KZUI_API UKzWidgetStyleSet : public UObject
 {
@@ -143,13 +144,13 @@ public:
 	const UKzWidgetStyle* GetLook(EKzUIWidgetState State) const;
 };
 
-/** What a look shows at one moment. Color and shadow are only used by text looks. */
+/** What a look shows at one moment. Color and shadow come from text looks only; Color stays unspecified otherwise. */
 struct FKzStylePose
 {
 	FWidgetTransform Transform;
 	FVector2D Pivot = FVector2D(0.5, 0.5);
 	float Opacity = 1.0f;
-	FSlateColor Color;
+	FSlateColor Color = FSlateColor::UseForeground();
 	FLinearColor ShadowColor = FLinearColor::Transparent;
 	FVector2D ShadowOffset = FVector2D::ZeroVector;
 
@@ -169,6 +170,9 @@ public:
 
 	/** Stops ticking, for when the widget it ticks on is released. */
 	void Stop();
+
+	/** Puts a styled widget's content in a box: Owner's own render transform, opacity and visibility go to the box, the looks to the content. */
+	static TSharedRef<SWidget> WrapContent(const UWidget* Owner, const TSharedRef<SWidget>& Content);
 
 	const UKzWidgetStyle* GetLook() const { return Look.Get(); }
 	const FKzStylePose& GetPose() const { return Pose; }

@@ -10,7 +10,6 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Widgets/Images/SImage.h"
-#include "Widgets/Layout/SBox.h"
 
 struct FKzWaitUntilTexturesLoaded : public FPendingLatentAction
 {
@@ -75,18 +74,8 @@ TSharedRef<SWidget> UKzImage::RebuildWidget()
 	MyImage = NewImage;
 	RefreshFlipbook();
 
-	// The looks move the inner image, so the widget's own render transform and opacity stay free for the designer and UMG animations.
-	// The widget's visibility goes to the box, and a self-only hit test invisibility would still let the image be hit
-	const TWeakObjectPtr<UKzImage> WeakThis(this);
-	NewImage->SetVisibility(TAttribute<EVisibility>::CreateLambda([WeakThis]()
-		{
-			return WeakThis.IsValid() && WeakThis->GetVisibility() == ESlateVisibility::Visible ? EVisibility::Visible : EVisibility::HitTestInvisible;
-		}
-	));
-	return SNew(SBox)
-		[
-			NewImage
-		];
+	// The looks move the inner image, so the widget's own render transform and opacity stay free for the designer and UMG animations
+	return FKzStyleAnimator::WrapContent(this, NewImage);
 }
 
 void UKzImage::SynchronizeProperties()
@@ -158,17 +147,26 @@ void UKzImage::ApplyStyle(bool bAnimate)
 	}
 
 	Animator.SetLook(Style ? GetDefault<UKzWidgetStyleSet>(Style)->GetLook(State) : nullptr, !bAnimate);
+	ApplyPose(true);
+
 	if (MyImage.IsValid())
 	{
-		Animator.GetPose().ApplyTo(*MyImage);
-		Animator.Play(*MyImage, this, [this](bool)
-			{
-				if (MyImage.IsValid())
-				{
-					Animator.GetPose().ApplyTo(*MyImage);
-				}
-			}
-		);
+		Animator.Play(*MyImage, this, [this](bool bBlending) { ApplyPose(bBlending); });
+	}
+}
+
+void UKzImage::ApplyPose(bool bColors)
+{
+	// A text look tints the image with its colour, written only while blending so the tint setter works the rest of the time
+	const FKzStylePose& Pose = Animator.GetPose();
+	if (bColors && Pose.Color.IsColorSpecified())
+	{
+		SetColorAndOpacity(Pose.Color.GetSpecifiedColor());
+	}
+
+	if (MyImage.IsValid())
+	{
+		Pose.ApplyTo(*MyImage);
 	}
 }
 
