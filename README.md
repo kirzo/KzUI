@@ -191,7 +191,7 @@ Pins refresh when the Blueprint compiles. If you rename a widget, its pin become
 
 ### 4. Text Styles and Widget States
 
-Styles are Blueprint **classes**, so they cascade through inheritance. Create them from Content Browser → *KzLib → UI → Style*, which asks for the parent class in a tree that also lists the styles already made:
+Styles are Blueprint **classes**, so they cascade through inheritance. Create them from Content Browser → *KzLib → UI → UI Style*, which asks for the parent class in a tree that also lists the styles already made:
 
 1. Pick **`KzTextStyle`** (e.g. `TS_Menu`): font, color, shadow. For the hovered look, pick `TS_Menu` itself and change only the color (`TS_Menu_Hovered`).
 2. Pick **`KzTextBlockStyle`** (e.g. `TSS_Menu`) and fill the state slots: `Normal`, `Hovered`, optionally `Selected` and `Disabled`. Empty slots fall back to `Normal`.
@@ -215,7 +215,7 @@ Nothing ticks while a widget rests on a look without motions. **Preview State** 
 
 Ornaments and pointers around an option follow its state too:
 
-1. Create **`KzWidgetStyle`** looks from *KzLib → UI → Style* (`WS_Ornament`: Opacity 0, Translation `(8, 0)`, Transition 0.17 s; `WS_Ornament_Hovered`: Opacity 1, Translation `(0, 0)`, Transition 0.07 s) and a **`KzWidgetStyleSet`** (`WSS_Ornament`) mapping them to states, like a text style set.
+1. Create **`KzWidgetStyle`** looks from *KzLib → UI → UI Style* (`WS_Ornament`: Opacity 0, Translation `(8, 0)`, Transition 0.17 s; `WS_Ornament_Hovered`: Opacity 1, Translation `(0, 0)`, Transition 0.07 s) and a **`KzWidgetStyleSet`** (`WSS_Ornament`) mapping them to states, like a text style set.
 2. Put **`KzImage`** widgets beside the option and give them `WSS_Ornament` as **Style**. Mirror the right one with Render Transform Scale X `-1`: the look's translation mirrors with it, so one set serves both sides.
 3. Add the images to the **Linked Widgets** of the option's `KzTextBlock`. Inside a row widget (`KzOptionWidget`) this is automatic, as the row links every inner selectable.
 

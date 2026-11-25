@@ -17,7 +17,7 @@ namespace
 {
 	const FAssetCategoryPath& GetStyleCategoryPath()
 	{
-		static const FAssetCategoryPath Path = FAssetCategoryPath(INVTEXT("KzLib"), INVTEXT("UI")) / INVTEXT("Style");
+		static const FAssetCategoryPath Path = FAssetCategoryPath(INVTEXT("KzLib"), INVTEXT("UI"));
 		return Path;
 	}
 
@@ -53,6 +53,7 @@ bool UKzUIStyleFactory::ConfigureProperties()
 	// A tree, so the styles already made show under the class they cascade from
 	FClassViewerInitializationOptions Options;
 	Options.Mode = EClassViewerMode::ClassPicker;
+	Options.bShowDefaultClasses = false;
 	Options.DisplayMode = EClassViewerDisplayMode::TreeView;
 	Options.bShowUnloadedBlueprints = true;
 	Options.bExpandAllNodes = true;
@@ -75,7 +76,7 @@ UObject* UKzUIStyleFactory::FactoryCreateNew(UClass* Class, UObject* InParent, F
 
 FText UKzUIStyleFactory::GetDisplayName() const
 {
-	return INVTEXT("Style");
+	return INVTEXT("UI Style");
 }
 
 uint32 UKzUIStyleFactory::GetMenuCategories() const

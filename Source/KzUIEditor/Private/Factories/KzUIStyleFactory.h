@@ -6,7 +6,7 @@
 #include "Factories/Factory.h"
 #include "KzUIStyleFactory.generated.h"
 
-/** KzLib > UI > Style: a Blueprint of a style or style set, its parent picked from a tree that also lists the styles already made, so a look can cascade from another. */
+/** KzLib > UI > UI Style: a Blueprint of a style or style set, its parent picked from a tree that also lists the styles already made, so a look can cascade from another. */
 UCLASS()
 class UKzUIStyleFactory : public UFactory
 {
