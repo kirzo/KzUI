@@ -33,11 +33,13 @@ FKzUIEditorStyle::FKzUIEditorStyle()
 	SetContentRoot(ResourcesDir);
 	SetCoreContentRoot(ResourcesDir);
 
-	// White line icon for lists, tabs and menus; colour figure for the Content Browser, which Blueprints of the text styles inherit
+	// White line icon for lists, tabs and menus; colour figure for the Content Browser, which Blueprints of the styles inherit
 	const TPair<const TCHAR*, const TCHAR*> Classes[] = {
 		{ TEXT("KzUIIconTheme"), TEXT("IconTheme") },
 		{ TEXT("KzUISoundTheme"), TEXT("SoundTheme") },
 		{ TEXT("KzUIFlipbook"), TEXT("Flipbook") },
+		{ TEXT("KzWidgetStyle"), TEXT("WidgetStyle") },
+		{ TEXT("KzWidgetStyleSet"), TEXT("WidgetStyleSet") },
 		{ TEXT("KzTextStyle"), TEXT("TextStyle") },
 		{ TEXT("KzTextBlockStyle"), TEXT("TextBlockStyle") }
 	};
@@ -49,7 +51,7 @@ FKzUIEditorStyle::FKzUIEditorStyle()
 
 	// UMG palette and hierarchy, in the engine's 16 px white style with the focus yellow; Widget Blueprints show the icon of their native parent in the hierarchy
 	const TCHAR* Widgets[] = {
-		TEXT("KzImage"), TEXT("KzInputIcon"), TEXT("KzTextBlock"), TEXT("KzWidgetSwitcher"), TEXT("KzSwitcherPage"), TEXT("KzSplashPage"),
+		TEXT("KzImage"), TEXT("KzInputIcon"), TEXT("KzProgressBar"), TEXT("KzTextBlock"), TEXT("KzWidgetSwitcher"), TEXT("KzSwitcherPage"), TEXT("KzSplashPage"),
 		TEXT("KzUserWidget"), TEXT("KzNavigableWidget"), TEXT("KzOptionWidget"), TEXT("KzSpinner"), TEXT("KzSlider"), TEXT("KzToggle"), TEXT("KzPromptWidget"), TEXT("KzSplashWidget")
 	};
 	for (const TCHAR* Widget : Widgets)

@@ -96,3 +96,14 @@ const TArray<FText>& UKzUIStyleFactory::GetMenuCategorySubMenus() const
 		}();
 	return SubMenus;
 }
+
+// The entry shows the widget style's icon instead of the Blueprint's
+FName UKzUIStyleFactory::GetNewAssetThumbnailOverride() const
+{
+	return TEXT("ClassThumbnail.KzWidgetStyle");
+}
+
+FName UKzUIStyleFactory::GetNewAssetIconOverride() const
+{
+	return TEXT("ClassIcon.KzWidgetStyle");
+}
