@@ -104,6 +104,6 @@ void UKzProgressBar::ApplyPose(bool bColors)
 
 	if (MyProgressBar.IsValid())
 	{
-		Pose.ApplyTo(*MyProgressBar);
+		Pose.ApplyTo(*MyProgressBar, Animator.IsMoving());
 	}
 }

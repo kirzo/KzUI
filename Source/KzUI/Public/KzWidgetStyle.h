@@ -154,8 +154,8 @@ struct FKzStylePose
 	FLinearColor ShadowColor = FLinearColor::Transparent;
 	FVector2D ShadowOffset = FVector2D::ZeroVector;
 
-	/** Sets the transform and opacity as Widget's render state. */
-	void ApplyTo(SWidget& Widget) const;
+	/** Sets the transform and opacity as Widget's render state. While bMoving with a transform, pixel snapping is off so the motion glides instead of stepping a pixel at a time; at rest the content snaps again for sharpness. */
+	void ApplyTo(SWidget& Widget, bool bMoving) const;
 };
 
 /** Blends a widget between looks and plays their motions, ticking on a Slate active timer only while something moves. */
@@ -177,9 +177,11 @@ public:
 	const UKzWidgetStyle* GetLook() const { return Look.Get(); }
 	const FKzStylePose& GetPose() const { return Pose; }
 
+	/** Whether the pose still changes: the look blends in or has motions. */
+	bool IsMoving() const;
+
 private:
 	bool IsBlending() const;
-	bool NeedsTick() const;
 	void Evaluate();
 
 	TWeakObjectPtr<const UKzWidgetStyle> Look;

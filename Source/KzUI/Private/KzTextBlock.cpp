@@ -221,7 +221,7 @@ void UKzTextBlock::ApplyPose(bool bColors)
 	// Applied to the inner box, so the widget's own render transform and opacity stay free for the designer and UMG animations
 	if (MyBox.IsValid())
 	{
-		Pose.ApplyTo(*MyBox);
+		Pose.ApplyTo(*MyBox, Animator.IsMoving());
 	}
 }
 

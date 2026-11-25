@@ -166,7 +166,7 @@ void UKzImage::ApplyPose(bool bColors)
 
 	if (MyImage.IsValid())
 	{
-		Pose.ApplyTo(*MyImage);
+		Pose.ApplyTo(*MyImage, Animator.IsMoving());
 	}
 }
 

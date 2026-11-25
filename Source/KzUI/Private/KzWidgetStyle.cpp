@@ -26,11 +26,15 @@ const UKzWidgetStyle* UKzWidgetStyleSet::GetLook(EKzUIWidgetState State) const
 	return LookClass ? GetDefault<UKzWidgetStyle>(LookClass) : nullptr;
 }
 
-void FKzStylePose::ApplyTo(SWidget& Widget) const
+void FKzStylePose::ApplyTo(SWidget& Widget, bool bMoving) const
 {
-	Widget.SetRenderTransform(Transform.IsIdentity() ? TOptional<FSlateRenderTransform>() : TOptional<FSlateRenderTransform>(Transform.ToSlateRenderTransform()));
+	const bool bIdentity = Transform.IsIdentity();
+	Widget.SetRenderTransform(bIdentity ? TOptional<FSlateRenderTransform>() : TOptional<FSlateRenderTransform>(Transform.ToSlateRenderTransform()));
 	Widget.SetRenderTransformPivot(Pivot);
 	Widget.SetRenderOpacity(FMath::Clamp(Opacity, 0.0f, 1.0f));
+
+	// A colour or opacity blend moves nothing, so only a transform unsnaps: unsnapped, text at rest would soften
+	Widget.SetPixelSnapping(bMoving && !bIdentity ? EWidgetPixelSnapping::Disabled : EWidgetPixelSnapping::Inherit);
 }
 
 namespace
@@ -133,7 +137,7 @@ bool FKzStyleAnimator::IsBlending() const
 	return Current && BlendTime < Current->Transition.Time;
 }
 
-bool FKzStyleAnimator::NeedsTick() const
+bool FKzStyleAnimator::IsMoving() const
 {
 	const UKzWidgetStyle* Current = Look.Get();
 	return Current && (BlendTime < Current->Transition.Time || !Current->Motions.IsEmpty());
@@ -157,7 +161,7 @@ void FKzStyleAnimator::Evaluate()
 
 void FKzStyleAnimator::Play(SWidget& Widget, const UObject* Owner, TFunction<void(bool bBlending)> ApplyPose)
 {
-	if (Timer.IsValid() || !NeedsTick())
+	if (Timer.IsValid() || !IsMoving())
 	{
 		return;
 	}
@@ -178,7 +182,7 @@ void FKzStyleAnimator::Play(SWidget& Widget, const UObject* Owner, TFunction<voi
 			Evaluate();
 			ApplyPose(bBlending);
 
-			if (NeedsTick())
+			if (IsMoving())
 			{
 				return EActiveTimerReturnType::Continue;
 			}

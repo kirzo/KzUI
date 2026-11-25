@@ -211,6 +211,8 @@ Every look is also a **`KzWidgetStyle`** (`KzTextStyle` derives from it), so bes
 
 Nothing ticks while a widget rests on a look without motions. **Preview State** on the widget shows any state in the designer, where motions play.
 
+While a transform moves, the content draws without pixel snapping, so it glides instead of stepping a pixel at a time; at rest it snaps again for sharpness. Slate rasterizes glyphs at the font's own size, so scaled text blurs unless its font uses distance fields: enable **Project Settings → User Interface → Enable Distance Field Font Rasterization**, and **Enable Distance Field Rendering** on each Font Face that scales.
+
 #### Animated Parts of an Option
 
 Ornaments and pointers around an option follow its state too:
