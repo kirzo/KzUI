@@ -10,6 +10,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SBox.h"
 
 struct FKzWaitUntilTexturesLoaded : public FPendingLatentAction
 {
@@ -73,13 +74,102 @@ TSharedRef<SWidget> UKzImage::RebuildWidget()
 	NewImage->FlipForRightToLeftFlowDirection(ShouldFlipForRightToLeftFlowDirection());
 	MyImage = NewImage;
 	RefreshFlipbook();
-	return NewImage;
+
+	// The looks move the inner image, so the widget's own render transform and opacity stay free for the designer and UMG animations.
+	// The widget's visibility goes to the box, and a self-only hit test invisibility would still let the image be hit
+	const TWeakObjectPtr<UKzImage> WeakThis(this);
+	NewImage->SetVisibility(TAttribute<EVisibility>::CreateLambda([WeakThis]()
+		{
+			return WeakThis.IsValid() && WeakThis->GetVisibility() == ESlateVisibility::Visible ? EVisibility::Visible : EVisibility::HitTestInvisible;
+		}
+	));
+	return SNew(SBox)
+		[
+			NewImage
+		];
 }
 
 void UKzImage::SynchronizeProperties()
 {
 	Super::SynchronizeProperties();
 	RefreshFlipbook();
+	ApplyStyle(false);
+}
+
+void UKzImage::ReleaseSlateResources(bool bReleaseChildren)
+{
+	Super::ReleaseSlateResources(bReleaseChildren);
+	Animator.Stop();
+}
+
+void UKzImage::SetIsEnabled(bool bInIsEnabled)
+{
+	const bool bChanged = GetIsEnabled() != bInIsEnabled;
+	Super::SetIsEnabled(bInIsEnabled);
+
+	if (bChanged)
+	{
+		ApplyStyle(true);
+	}
+}
+
+void UKzImage::OnSelect_Implementation()
+{
+	bSelected = true;
+	ApplyStyle(true);
+}
+
+void UKzImage::OnDeselect_Implementation()
+{
+	bSelected = false;
+	ApplyStyle(true);
+}
+
+void UKzImage::OnHovered_Implementation()
+{
+	bHovered = true;
+	ApplyStyle(true);
+}
+
+void UKzImage::OnUnhovered_Implementation()
+{
+	bHovered = false;
+	ApplyStyle(true);
+}
+
+void UKzImage::SetStyle(TSubclassOf<UKzWidgetStyleSet> NewStyle)
+{
+	Style = NewStyle;
+	ApplyStyle(false);
+}
+
+void UKzImage::ApplyStyle(bool bAnimate)
+{
+	EKzUIWidgetState State = bHovered ? EKzUIWidgetState::Hovered : (bSelected ? EKzUIWidgetState::Selected : EKzUIWidgetState::Normal);
+#if WITH_EDITOR
+	if (IsDesignTime())
+	{
+		State = PreviewState;
+	}
+#endif
+	if (!GetIsEnabled())
+	{
+		State = EKzUIWidgetState::Disabled;
+	}
+
+	Animator.SetLook(Style ? GetDefault<UKzWidgetStyleSet>(Style)->GetLook(State) : nullptr, !bAnimate);
+	if (MyImage.IsValid())
+	{
+		Animator.GetPose().ApplyTo(*MyImage);
+		Animator.Play(*MyImage, this, [this](bool)
+			{
+				if (MyImage.IsValid())
+				{
+					Animator.GetPose().ApplyTo(*MyImage);
+				}
+			}
+		);
+	}
 }
 
 #if WITH_EDITOR

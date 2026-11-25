@@ -3,12 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "KzWidgetStyle.h"
 #include "Templates/SubclassOf.h"
 #include "KzTextStyle.generated.h"
 
-/** One text look. Designers subclass it in Blueprint and cascade through class inheritance. */
-UCLASS(Abstract, Blueprintable, BlueprintType)
-class KZUI_API UKzTextStyle : public UObject
+/** One text look: a widget look plus font, colour and shadow, which blend like the rest except the font, which switches at once. */
+UCLASS(Abstract, Blueprintable, BlueprintType, meta = (PrioritizeCategories = "Text Shadow"))
+class KZUI_API UKzTextStyle : public UKzWidgetStyle
 {
 	GENERATED_BODY()
 

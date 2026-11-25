@@ -9,6 +9,7 @@
 #include "KzUIInputSubsystem.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetTree.h"
 #include "Fonts/FontMeasure.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Internationalization/BreakIterator.h"
@@ -26,7 +27,7 @@ static constexpr float KzNoWrapSize = 100000.0f;
 void UKzTextBlock::SetStyle(TSubclassOf<UKzTextBlockStyle> NewStyle)
 {
 	Style = NewStyle;
-	ApplyStyle();
+	ApplyStyle(false);
 }
 
 void UKzTextBlock::SetText(FText InText)
@@ -47,14 +48,14 @@ void UKzTextBlock::SetIsEnabled(bool bInIsEnabled)
 
 	if (bChanged)
 	{
-		ApplyStyle();
+		ApplyStyle(true);
 	}
 }
 
 void UKzTextBlock::SetUnavailableReason(const FText& Reason)
 {
 	UnavailableReason = Reason;
-	ApplyStyle();
+	ApplyStyle(true);
 }
 
 void UKzTextBlock::SetIsSelectable_Implementation(bool bNewSelectable)
@@ -74,30 +75,63 @@ void UKzTextBlock::SetIsSelectable_Implementation(bool bNewSelectable)
 void UKzTextBlock::OnSelect_Implementation()
 {
 	bSelected = true;
-	ApplyStyle();
+	ApplyStyle(true);
 }
 
 void UKzTextBlock::OnDeselect_Implementation()
 {
 	bSelected = false;
-	ApplyStyle();
+	ApplyStyle(true);
 }
 
 void UKzTextBlock::OnHovered_Implementation()
 {
 	bHovered = true;
-	ApplyStyle();
+	ApplyStyle(true);
 }
 
 void UKzTextBlock::OnUnhovered_Implementation()
 {
 	bHovered = false;
-	ApplyStyle();
+	ApplyStyle(true);
+}
+
+TArray<UWidget*> UKzTextBlock::GetLinkedSelectables_Implementation() const
+{
+	TArray<UWidget*> Result;
+	if (const UWidgetTree* Tree = Cast<UWidgetTree>(GetOuter()))
+	{
+		for (const FName& Name : LinkedWidgets)
+		{
+			if (UWidget* Widget = Tree->FindWidget(Name))
+			{
+				Result.Add(Widget);
+			}
+		}
+	}
+	return Result;
+}
+
+TArray<FName> UKzTextBlock::GetLinkableWidgetNames() const
+{
+	TArray<FName> Names;
+	if (const UWidgetTree* Tree = Cast<UWidgetTree>(GetOuter()))
+	{
+		Tree->ForEachWidget([this, &Names](UWidget* Widget)
+			{
+				if (Widget != this && Widget->Implements<UKzSelectableWidgetInterface>())
+				{
+					Names.Add(Widget->GetFName());
+				}
+			}
+		);
+	}
+	return Names;
 }
 
 void UKzTextBlock::SynchronizeProperties()
 {
-	ApplyStyle();
+	ApplyStyle(false);
 	Super::SynchronizeProperties();
 	RebuildContent();
 
@@ -135,22 +169,59 @@ void UKzTextBlock::OnWrapTextAtChanged(float InWrapTextAt)
 	RebuildContent();
 }
 
-void UKzTextBlock::ApplyStyle()
+EKzUIWidgetState UKzTextBlock::GetWidgetState() const
 {
+	if (!GetIsEnabled() || !UnavailableReason.IsEmpty())
+	{
+		return EKzUIWidgetState::Disabled;
+	}
+#if WITH_EDITOR
+	if (IsDesignTime())
+	{
+		return PreviewState;
+	}
+#endif
 	// Hover is the live cursor, so it wins over the persistent selection while on top of it
-	const EKzUIWidgetState State = !GetIsEnabled() || !UnavailableReason.IsEmpty() ? EKzUIWidgetState::Disabled : (bHovered ? EKzUIWidgetState::Hovered : (bSelected ? EKzUIWidgetState::Selected : EKzUIWidgetState::Normal));
+	return bHovered ? EKzUIWidgetState::Hovered : (bSelected ? EKzUIWidgetState::Selected : EKzUIWidgetState::Normal);
+}
 
+void UKzTextBlock::ApplyStyle(bool bAnimate)
+{
+	const EKzUIWidgetState State = GetWidgetState();
 	const UKzTextStyle* Look = ResolveLook(State);
 	if (!Look && State != EKzUIWidgetState::Normal)
 	{
 		Look = ResolveLook(EKzUIWidgetState::Normal);
 	}
+
+	// The font changes the layout, so it switches at once instead of blending
 	if (Look)
 	{
 		SetFont(Look->Font);
-		SetColorAndOpacity(Look->Color);
-		SetShadowOffset(Look->ShadowOffset);
-		SetShadowColorAndOpacity(Look->ShadowColor);
+	}
+	Animator.SetLook(Look, !bAnimate);
+	ApplyPose(true);
+
+	if (MyBox.IsValid())
+	{
+		Animator.Play(*MyBox, this, [this](bool bBlending) { ApplyPose(bBlending); });
+	}
+}
+
+void UKzTextBlock::ApplyPose(bool bColors)
+{
+	const FKzStylePose& Pose = Animator.GetPose();
+	if (bColors && Animator.GetLook())
+	{
+		SetColorAndOpacity(Pose.Color);
+		SetShadowOffset(Pose.ShadowOffset);
+		SetShadowColorAndOpacity(Pose.ShadowColor);
+	}
+
+	// Applied to the inner box, so the widget's own render transform and opacity stay free for the designer and UMG animations
+	if (MyBox.IsValid())
+	{
+		Pose.ApplyTo(*MyBox);
 	}
 }
 
@@ -186,6 +257,7 @@ const UKzTextStyle* UKzTextBlock::ResolveLook(EKzUIWidgetState State) const
 void UKzTextBlock::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
+	Animator.Stop();
 	MyBox.Reset();
 	BuiltSource.Reset();
 

@@ -98,12 +98,13 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 - **`UKzUserWidget`**: the screen base class, with semantic input events (`Triggered` / `Held` / `Released` per input, plus `CanHandleX` gates), input masks, per-widget sounds, a single-slot modal child system (`CreateDynamicChild`, `bHideWhileOpen`), `ShowPrompt`, and screen activation events.
 - **`UKzNavigableWidget`**: navigable menu with options collected automatically from the tree (`GetOptions` / `GetOptionsUnder`), **geometric navigation** in any direction with designer-rule overrides, hover/selection state with sounds, edge events, loop option, and option-row helpers (`RevertOptions`, `HasChangedOptions`).
 - **`IKzSelectableWidgetInterface`**: what makes a widget an option, providing hover/selection notifications, linked selectables (style propagation to inner widgets), `CanBeSelected` (hover-only rows), and input claiming (`WantsInput` / `HandleInput`) so a hovered row can consume Left/Right for itself.
-- **`UKzTextBlock`**: TextBlock with per-state class-based styles and inline input icons parsed from tokens (`"Press {Accept} to join"`), per-word auto wrap, justification-aware spacing, auto icon sizing.
-- **`UKzImage` / `UKzInputIcon` / `UKzUIFlipbook`**: image with soft-texture streaming helpers, flipbook playback synced to a global clock, dynamic material parameter access; the input icon resolves itself from the icon theme and refreshes on device changes.
+- **`UKzTextBlock`**: TextBlock with per-state class-based styles that blend and loop, inline input icons parsed from tokens (`"Press {Accept} to join"`), per-word auto wrap, justification-aware spacing, auto icon sizing, and linked widgets that share its hover and selection.
+- **`UKzImage` / `UKzInputIcon` / `UKzUIFlipbook`**: image with per-state looks, soft-texture streaming helpers, flipbook playback synced to a global clock, dynamic material parameter access; the input icon resolves itself from the icon theme and refreshes on device changes.
 
 ### Themes and styles
 
-- **`UKzTextStyle` / `UKzTextBlockStyle`**: one look (font, color, shadow) as a Blueprint-subclassable class; a style set maps looks to widget states (`Normal` / `Hovered` / `Selected` / `Disabled`) with per-widget state overrides.
+- **`UKzWidgetStyle` / `UKzWidgetStyleSet`**: one look of any widget (transform, opacity, looping motions, and the transition that blends into it, optionally at a reduced frame rate) as a Blueprint-subclassable class; a style set maps looks to widget states (`Normal` / `Hovered` / `Selected` / `Disabled`).
+- **`UKzTextStyle` / `UKzTextBlockStyle`**: a widget look plus font, color and shadow; its style set adds per-widget state overrides.
 - **`UKzUISoundTheme`**: per-input sounds plus `HoverSound` and `SelectSound`.
 - **`UKzUIIconTheme`**: button prompt icons per input and device (texture, material or flipbook), project-defined custom tokens, and **icon variations**: materials that wrap the device-resolved texture (`{Back:Hold}`) so one material serves every platform.
 
@@ -198,6 +199,26 @@ Styles are Blueprint **classes**, so they cascade through inheritance:
 State resolution priority is `Disabled > Hovered > Selected > Normal`: the hover always shows while the cursor is on top, the selected look shows when the cursor is elsewhere. Per-instance `StateOverrides` swap individual states on one widget without a new style set.
 
 States propagate: a row widget (a UserWidget option) forwards its hover/selection to the widgets returned by `GetLinkedSelectables`, so its inner texts light up with it, regardless of their own `Selectable` flag. A host that is not a navigable widget (a list that marks its own rows) gives a text its hovered look with **Set Widget Hovered**.
+
+#### Transitions and Motions
+
+Every look is also a **`KzWidgetStyle`** (`KzTextStyle` derives from it), so besides font and colors it carries:
+
+- **Transform**, **Pivot** and **Opacity**, applied inside the widget on top of its own Render Transform and Render Opacity, so UMG animations of those keep working. A hovered look can grow the text (`Scale 1.05`) without moving the layout.
+- **Transition**: how a widget blends into this look. `Time`, `Easing` (or a float `Curve`, which may overshoot for a pop) and `FramesPerSecond` for a choppy, hand-animated feel. It belongs to the look being entered, so hovering in and out can take different times (`TS_Menu` 0.17 s, `TS_Menu_Hovered` 0.07 s). Color, shadow, transform and opacity blend; the font switches at once.
+- **Motions**: loops played while the look is on, each a wave from rest to a peak pose (`Transform`, `Opacity`), with `Waveform` (Sine, Triangle, Sawtooth, Square), `Period`, `Rest` between cycles, `Phase` and `FramesPerSecond`. A pointer nudging right: Translation `(6, 0)`, Period `0.6`, Frames Per Second `8`.
+
+Nothing ticks while a widget rests on a look without motions. **Preview State** on the widget shows any state in the designer, where motions play.
+
+#### Animated Parts of an Option
+
+Ornaments and pointers around an option follow its state too:
+
+1. Create **`KzWidgetStyle`** Blueprints (`WS_Ornament`: Opacity 0, Translation `(8, 0)`, Transition 0.17 s; `WS_Ornament_Hovered`: Opacity 1, Translation `(0, 0)`, Transition 0.07 s) and a **`KzWidgetStyleSet`** (`WSS_Ornament`) mapping them to states, like a text style set.
+2. Put **`KzImage`** widgets beside the option and give them `WSS_Ornament` as **Style**. Mirror the right one with Render Transform Scale X `-1`: the look's translation mirrors with it, so one set serves both sides.
+3. Add the images to the **Linked Widgets** of the option's `KzTextBlock`. Inside a row widget (`KzOptionWidget`) this is automatic, as the row links every inner selectable.
+
+A pointer made of text (`>`) is a non-selectable `KzTextBlock` with its own style set and a motion on its hovered look, linked the same way.
 
 ### 5. Button Prompts with Inline Icons
 
@@ -394,6 +415,8 @@ Suggested prefixes, used throughout the docs:
 |--------|--------------------------------|
 | `TS_`  | Text style (`KzTextStyle`)     |
 | `TSS_` | Text style set (`KzTextBlockStyle`) |
+| `WS_`  | Widget style (`KzWidgetStyle`) |
+| `WSS_` | Widget style set (`KzWidgetStyleSet`) |
 | `IT_`  | Icon theme                     |
 | `ST_`  | Sound theme                    |
 | `FB_`  | UI flipbook                    |
@@ -415,7 +438,8 @@ KzUI/
 │   │   │   ├── KzNavigableWidget.h       # Geometric navigation, hover/selection
 │   │   │   ├── KzSelectableWidgetInterface.h
 │   │   │   ├── KzTextBlock.h             # Styled text with inline icon tokens
-│   │   │   ├── KzTextStyle.h             # Style classes and style sets
+│   │   │   ├── KzTextStyle.h             # Text styles and text style sets
+│   │   │   ├── KzWidgetStyle.h           # Widget looks: transitions, motions, style sets
 │   │   │   ├── KzImage.h / KzInputIcon.h / KzUIFlipbook.h
 │   │   │   ├── KzUIIconTheme.h / KzUISoundTheme.h
 │   │   │   ├── KzOptionWidgets.h         # Settings rows: spinner, slider, toggle

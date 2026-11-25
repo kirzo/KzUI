@@ -6,6 +6,7 @@
 #include "KzSelectableWidgetInterface.h"
 #include "KzUIIconSource.h"
 #include "KzUITypes.h"
+#include "KzWidgetStyle.h"
 #include "KzTextBlock.generated.h"
 
 class IBreakIterator;
@@ -25,7 +26,8 @@ class UKzUIInputSubsystem;
  *
  * When a style set is assigned, it drives the inherited text appearance properties per widget
  * state (normal/hovered/selected/disabled); states arrive through IKzSelectableWidgetInterface.
- * Font, colour and shadow are read live, so their setters and UMG animations apply without a rebuild.
+ * A state change blends into the new look and plays its motions; colour and shadow are only
+ * written while blending, so their setters and UMG animations apply the rest of the time.
  */
 UCLASS(meta = (PrioritizeCategories = "Style Icon Selection"))
 class KZUI_API UKzTextBlock : public UTextBlock, public IKzSelectableWidgetInterface
@@ -41,9 +43,19 @@ public:
 	UPROPERTY(Category = Style, EditAnywhere, BlueprintReadOnly)
 	TMap<EKzUIWidgetState, TSubclassOf<UKzTextStyle>> StateOverrides;
 
+#if WITH_EDITORONLY_DATA
+	/** State shown in the designer. */
+	UPROPERTY(Category = Style, EditAnywhere)
+	EKzUIWidgetState PreviewState = EKzUIWidgetState::Normal;
+#endif
+
 	/** Whether this text can be directly selected as a navigation option. Linked selection ignores this. */
 	UPROPERTY(Category = Selection, EditAnywhere, BlueprintReadOnly)
 	bool bSelectable = false;
+
+	/** Widgets of the same tree that take this text's hover and selection, like the ornaments or the pointer of an option. */
+	UPROPERTY(Category = Selection, EditAnywhere, BlueprintReadOnly, meta = (GetOptions = "GetLinkableWidgetNames"))
+	TArray<FName> LinkedWidgets;
 
 	/** Non-empty makes the option unavailable: still hovered and navigated through, but Accept does nothing, and it takes the Disabled style. */
 	UPROPERTY(Category = Selection, EditAnywhere, BlueprintReadOnly)
@@ -74,6 +86,8 @@ private:
 	bool bHovered = false;
 
 	bool bSelected = false;
+
+	FKzStyleAnimator Animator;
 
 	TSharedPtr<SWrapBox> MyBox;
 
@@ -131,6 +145,7 @@ public:
 	virtual void OnDeselect_Implementation() override;
 	virtual void OnHovered_Implementation() override;
 	virtual void OnUnhovered_Implementation() override;
+	virtual TArray<UWidget*> GetLinkedSelectables_Implementation() const override;
 	//~ End IKzSelectableWidgetInterface
 
 	//~ Begin UWidget Interface
@@ -151,8 +166,18 @@ protected:
 	//~ End UTextLayoutWidget Interface
 
 private:
-	void ApplyStyle();
+	/** Takes the look of the current state, blending into it with bAnimate. */
+	void ApplyStyle(bool bAnimate);
+
+	/** Writes the animator's pose: colour and shadow with bColors, transform and opacity always. */
+	void ApplyPose(bool bColors);
+
+	EKzUIWidgetState GetWidgetState() const;
 	const UKzTextStyle* ResolveLook(EKzUIWidgetState State) const;
+
+	UFUNCTION()
+	TArray<FName> GetLinkableWidgetNames() const;
+
 	void RebuildContent();
 	void AddTextSegment(FString& Pending);
 	void AddTextBlock(const FString& Word);
