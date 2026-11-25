@@ -28,6 +28,7 @@ public class KzUIEditor : ModuleRules
 				"UnrealEd",
 				"AssetDefinition",
 				"AssetTools",
+				"ClassViewer",
 				"ContentBrowser",
 				"PropertyEditor",
 				"Projects",
