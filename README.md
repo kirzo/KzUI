@@ -296,18 +296,33 @@ A screen can open exactly one child screen at a time; while the child lives, the
 
 ### 10. Modal Prompts
 
-1. Create `WBP_Prompt` with parent class **`KzPromptWidget`**. Tree: a full-screen dimmer, a panel, and three **`KzTextBlock`** widgets named exactly **`MessageText`** (required), **`ConfirmText`** and **`CancelText`** (optional). Give the last two a style with a `Hovered` state; the prompt makes them selectable by itself.
-2. Graph: `On Confirm` → `RemoveFromStack`, `On Cancel` → `RemoveFromStack` (play your exit animation in between if you have one; the base class fires the callbacks and disables input, but closing is yours).
-3. Assign it in Project Settings → KzUI → **Prompt Class**.
-4. Open it from any screen with a single node:
+1. Create `WBP_Prompt` with parent class **`KzPromptWidget`**. Tree: a full-screen dimmer, a panel, and three **`KzTextBlock`** widgets named exactly **`MessageText`** (required), **`ConfirmText`** and **`CancelText`** (optional). Give the last two a style with a `Hovered` state; the prompt makes them selectable by itself. Do not name any widget `Options`: the navigable base class owns that name.
 
    ```
-   ShowPrompt("Apply changes?", "Apply", "Discard", OnConfirmEvent, OnCancelEvent)
+   Root            Canvas Panel
+   ├── Dimmer      Border, full-screen anchors, Brush Color black at 0.6 alpha
+   └── Panel       Border, centered, Size To Content, padding
+       └── Body    Vertical Box
+           ├── MessageText    KzTextBlock, centered, Wrap Text At set
+           └── Buttons        Horizontal Box, centered
+               ├── ConfirmText    KzTextBlock
+               └── CancelText     KzTextBlock
    ```
 
-   The callback pins are plain event pins (drag → Create Event). An advanced `ClassOverride` pin swaps the prompt class for special cases.
+2. Assign it in Project Settings → KzUI → **Prompt Class**.
+3. Open it from any `KzUserWidget` with a single node:
 
-Built-in behavior: hover starts on Confirm; Left/Right navigates; Accept executes the hovered button; **Back on Confirm moves the hover to Cancel** instead of dismissing (an impulsive Back never discards invisibly), Back on Cancel cancels. Confirm sounds as `SelectSound`, Cancel as the `Back` input sound, whatever the physical key.
+   ```
+   ShowPrompt("Apply changes?", "Apply", "Discard", OnResult(bConfirmed))
+   ```
+
+   `OnResult` is a plain event pin (drag → Create Event) called with `true` on Confirm and `false` on Cancel. The advanced pins: `bDefaultToCancel` starts the hover on Cancel, for destructive prompts; `AutoCancelTime` cancels the prompt after that many seconds, and a `{Seconds}` argument in the message counts down; `ClassOverride` swaps the prompt class for special cases. The prompt becomes the caller's modal child: the caller's input is suspended until it closes.
+
+Built-in behavior: hover starts on Confirm (on Cancel with `bDefaultToCancel`); Left/Right navigates; Accept executes the hovered button; **Back on Confirm moves the hover to Cancel** instead of dismissing (an impulsive Back never discards invisibly), Back on Cancel cancels. Confirm sounds as `SelectSound`, Cancel as the `Back` input sound, whatever the physical key. A prompt answers once: it disables its input, removes itself, then fires `On Confirm` or `On Cancel` and `OnResult`.
+
+- **One-button notices**: leave the cancel message empty. An option without a message is not on offer, and Back then cancels the notice. Its text block stays in the tree, empty; collapse it in `Event Construct` (`Is Empty (CancelMessage)` → `Set Visibility (Collapsed)`) if its padding would push the other option off center. With both messages empty, only `AutoCancelTime` closes the prompt.
+- **Exit animations**: turn off **`bCloseOnResult`**, and call `RemoveFromStack` from `On Confirm` and `On Cancel` once the animation ends. `OnResult` still fires right away.
+- **`bIsNavigable`** off: no options to move between; Accept confirms and Back cancels.
 
 ### 11. Screen Paging with KzWidgetSwitcher
 
