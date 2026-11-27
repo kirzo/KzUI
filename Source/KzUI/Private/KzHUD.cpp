@@ -82,13 +82,22 @@ bool AKzHUD::IsLayerHidden(FGameplayTag Layer) const
 void AKzHUD::PushPause(UObject* Source)
 {
 	PauseSources.Add(Source);
-	UGameplayStatics::SetGamePaused(this, true);
+
+	// A host's pause would stop everyone, and a client's does nothing
+	if (GetNetMode() == NM_Standalone)
+	{
+		UGameplayStatics::SetGamePaused(this, true);
+	}
 }
 
 void AKzHUD::RemovePause(UObject* Source)
 {
 	PauseSources.Remove(Source);
-	UGameplayStatics::SetGamePaused(this, HasLiveSource(PauseSources));
+
+	if (GetNetMode() == NM_Standalone)
+	{
+		UGameplayStatics::SetGamePaused(this, HasLiveSource(PauseSources));
+	}
 }
 
 UUserWidget* AKzHUD::GetWidget(TSubclassOf<UUserWidget> Class) const

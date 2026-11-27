@@ -51,6 +51,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "KzUI")
 	bool IsLayerHidden(UPARAM(meta = (Categories = "UI.Layer")) FGameplayTag Layer) const;
 
+	/**
+	 * Pauses the game, only outside a networked one: there the world goes on for everyone, as a player's menu cannot stop the others,
+	 * and the request is just counted.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "KzUI", meta = (DefaultToSelf = "Source"))
 	void PushPause(UObject* Source);
 
