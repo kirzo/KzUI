@@ -323,6 +323,7 @@ Built-in behavior: hover starts on Confirm (on Cancel with `bDefaultToCancel`); 
 - **One-button notices**: leave the cancel message empty. An option without a message is not on offer, and Back then cancels the notice. Its text block stays in the tree, empty; collapse it in `Event Construct` (`Is Empty (CancelMessage)` → `Set Visibility (Collapsed)`) if its padding would push the other option off center. With both messages empty, only `AutoCancelTime` closes the prompt.
 - **Exit animations**: turn off **`bCloseOnResult`**, and call `RemoveFromStack` from `On Confirm` and `On Cancel` once the animation ends. `OnResult` still fires right away.
 - **`bIsNavigable`** off: no options to move between; Accept confirms and Back cancels.
+- **Without a screen**: for a notice with no KzUI screen open to own it, such as an error on arriving at a map, call **Show Prompt** on the HUD (`Get Kz HUD` → `Show Prompt`). Same pins, plus an advanced `Layer`, the menus' when empty. With no owner, closing it hands the focus to whichever KzUI screen is left.
 
 ### 11. Screen Paging with KzWidgetSwitcher
 

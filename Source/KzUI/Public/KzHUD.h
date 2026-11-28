@@ -5,8 +5,10 @@
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
 #include "GameplayTagContainer.h"
+#include "KzUITypes.h"
 #include "KzHUD.generated.h"
 
+class UKzPromptWidget;
 class UUserWidget;
 
 /** A widget the HUD creates when the map starts, and the layer it goes on. */
@@ -60,6 +62,13 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "KzUI", meta = (DefaultToSelf = "Source"))
 	void RemovePause(UObject* Source);
+
+	/**
+	 * Opens the project-settings prompt (or ClassOverride) on Layer, the menus' when empty, for a notice with no KzUI screen to own it.
+	 * The rest works as a widget's Show Prompt; with no owner, closing it hands the focus to whatever KzUI screen is left.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "KzUI", meta = (AdvancedDisplay = "Layer,bDefaultToCancel,AutoCancelTime,ClassOverride", AutoCreateRefTerm = "OnResult"))
+	UKzPromptWidget* ShowPrompt(FText Message, FText ConfirmMessage, FText CancelMessage, FKzUIPromptResultDelegate OnResult, UPARAM(meta = (Categories = "UI.Layer")) FGameplayTag Layer, bool bDefaultToCancel = false, float AutoCancelTime = 0.0f, TSubclassOf<UKzPromptWidget> ClassOverride = nullptr);
 
 	/** The first widget of the class on this HUD's layers, such as one it created at the start. */
 	UFUNCTION(BlueprintPure, Category = "KzUI", meta = (DeterminesOutputType = "Class"))

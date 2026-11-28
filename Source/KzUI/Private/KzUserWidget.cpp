@@ -394,24 +394,14 @@ void UKzUserWidget::AddDynamicChild(UKzUserWidget* Content, int32 ZOrder, bool b
 
 UKzPromptWidget* UKzUserWidget::ShowPrompt(FText Message, FText ConfirmMessage, FText CancelMessage, FKzUIPromptResultDelegate OnResult, bool bDefaultToCancel, float AutoCancelTime, TSubclassOf<UKzPromptWidget> ClassOverride)
 {
-	TSubclassOf<UKzPromptWidget> PromptClass = ClassOverride ? ClassOverride : TSubclassOf<UKzPromptWidget>(UKzUIInputSettings::Get()->PromptClass.LoadSynchronous());
-	if (!PromptClass)
-	{
-		return nullptr;
-	}
-
-	UKzPromptWidget* Prompt = CreateWidget<UKzPromptWidget>(this, PromptClass);
+	const TSubclassOf<UKzPromptWidget> PromptClass = UKzPromptWidget::GetPromptClass(ClassOverride);
+	UKzPromptWidget* Prompt = PromptClass ? CreateWidget<UKzPromptWidget>(this, PromptClass) : nullptr;
 	if (!Prompt)
 	{
 		return nullptr;
 	}
 	Prompt->SetOwningLocalPlayer(GetOwningLocalPlayer());
-	Prompt->Message = Message;
-	Prompt->ConfirmMessage = ConfirmMessage;
-	Prompt->CancelMessage = CancelMessage;
-	Prompt->OnResult.Delegate = OnResult;
-	Prompt->bDefaultToCancel = bDefaultToCancel;
-	Prompt->AutoCancelTime = AutoCancelTime;
+	Prompt->Setup(Message, ConfirmMessage, CancelMessage, OnResult, bDefaultToCancel, AutoCancelTime);
 	AddDynamicChild(Prompt);
 	return Prompt;
 }

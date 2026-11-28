@@ -2,6 +2,7 @@
 
 #include "KzPromptWidget.h"
 #include "KzSelectableWidgetInterface.h"
+#include "KzUIInputSettings.h"
 
 #include "Components/TextBlock.h"
 
@@ -11,6 +12,21 @@ UKzPromptWidget::UKzPromptWidget(const FObjectInitializer& ObjectInitializer)
 	bStartWithInputEnabled = true;
 	SetInputSupport(EKzUIInputType::Back, true);
 	SetInputSupport(EKzUIInputType::Accept, true);
+}
+
+TSubclassOf<UKzPromptWidget> UKzPromptWidget::GetPromptClass(TSubclassOf<UKzPromptWidget> ClassOverride)
+{
+	return ClassOverride ? ClassOverride : TSubclassOf<UKzPromptWidget>(UKzUIInputSettings::Get()->PromptClass.LoadSynchronous());
+}
+
+void UKzPromptWidget::Setup(const FText& InMessage, const FText& InConfirmMessage, const FText& InCancelMessage, const FKzUIPromptResultDelegate& InOnResult, bool bInDefaultToCancel, float InAutoCancelTime)
+{
+	Message = InMessage;
+	ConfirmMessage = InConfirmMessage;
+	CancelMessage = InCancelMessage;
+	OnResult.Delegate = InOnResult;
+	bDefaultToCancel = bInDefaultToCancel;
+	AutoCancelTime = InAutoCancelTime;
 }
 
 //~ Begin UUserWidget Interface

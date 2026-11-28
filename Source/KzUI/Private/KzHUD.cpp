@@ -1,6 +1,7 @@
 // Copyright 2026 kirzo
 
 #include "KzHUD.h"
+#include "KzPromptWidget.h"
 #include "KzUIInputSettings.h"
 
 #include "Algo/AnyOf.h"
@@ -98,6 +99,19 @@ void AKzHUD::RemovePause(UObject* Source)
 	{
 		UGameplayStatics::SetGamePaused(this, HasLiveSource(PauseSources));
 	}
+}
+
+UKzPromptWidget* AKzHUD::ShowPrompt(FText Message, FText ConfirmMessage, FText CancelMessage, FKzUIPromptResultDelegate OnResult, FGameplayTag Layer, bool bDefaultToCancel, float AutoCancelTime, TSubclassOf<UKzPromptWidget> ClassOverride)
+{
+	const TSubclassOf<UKzPromptWidget> PromptClass = UKzPromptWidget::GetPromptClass(ClassOverride);
+	UKzPromptWidget* Prompt = PromptClass ? CreateWidget<UKzPromptWidget>(GetOwningPlayerController(), PromptClass) : nullptr;
+	if (!Prompt)
+	{
+		return nullptr;
+	}
+	Prompt->Setup(Message, ConfirmMessage, CancelMessage, OnResult, bDefaultToCancel, AutoCancelTime);
+	AddToLayer(Prompt, Layer.IsValid() ? Layer : Kz::Tags::UI::MenuLayer);
+	return Prompt;
 }
 
 UUserWidget* AKzHUD::GetWidget(TSubclassOf<UUserWidget> Class) const

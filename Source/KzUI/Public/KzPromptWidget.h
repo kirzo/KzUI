@@ -55,6 +55,12 @@ public:
 public:
 	UKzPromptWidget(const FObjectInitializer& ObjectInitializer);
 
+	/** ClassOverride, or else the project-settings prompt. Null when neither is set. */
+	static TSubclassOf<UKzPromptWidget> GetPromptClass(TSubclassOf<UKzPromptWidget> ClassOverride);
+
+	/** Sets what Show Prompt passes, before the prompt is constructed. */
+	void Setup(const FText& InMessage, const FText& InConfirmMessage, const FText& InCancelMessage, const FKzUIPromptResultDelegate& InOnResult, bool bInDefaultToCancel, float InAutoCancelTime);
+
 	//~ Begin UUserWidget Interface
 protected:
 	virtual void NativeConstruct() override;
