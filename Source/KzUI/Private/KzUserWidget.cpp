@@ -361,8 +361,9 @@ void UKzUserWidget::AddDynamicChild(UKzUserWidget* Content, int32 ZOrder, bool b
 		return;
 	}
 
-	// The player's own part of a split screen, and never under the owner's screen
-	ZOrder = FMath::Max(ZOrder, GetViewportZOrder(this));
+	// The player's own part of a split screen, and above the owner's screen: at the same ZOrder the last one added draws on top,
+	// and an owner that opens the child while it is constructing reaches the screen after it
+	ZOrder = FMath::Max(ZOrder, GetViewportZOrder(this) + 1);
 	if (Content->GetOwningLocalPlayer())
 	{
 		Content->AddToPlayerScreen(ZOrder);

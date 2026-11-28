@@ -148,7 +148,7 @@ public:
 	UFUNCTION(Category = "KzUI|Children", BlueprintCallable)
 	UKzUserWidget* CreateDynamicChild(TSubclassOf<UKzUserWidget> ContentClass, int32 ZOrder = 0, bool bHideWhileOpen = false);
 
-	/** Content goes to its owning player's screen (the viewport without one), at ZOrder or at the ZOrder of this widget's screen, whichever is higher. */
+	/** Content goes to its owning player's screen (the viewport without one), at ZOrder or one above this widget's screen, whichever is higher. */
 	UFUNCTION(Category = "KzUI|Children", BlueprintCallable)
 	void AddDynamicChild(UKzUserWidget* Content, int32 ZOrder = 0, bool bHideWhileOpen = false);
 
