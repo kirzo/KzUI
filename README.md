@@ -168,7 +168,7 @@ Goal: a pause menu navigable with dpad or left stick, mouse included, in ~5 minu
 2. Add a `VerticalBox` and drop three **`KzTextBlock`** widgets in it: `Resume`, `Settings`, `Quit`. On each one, set **`Selectable = true`** (that is what turns a text into an option).
 3. Class Defaults: check **`bStartWithInputEnabled`**. If this menu should own the whole screen in local multiplayer, also check **`bSoloInput`**: every other player's UI input is suspended while it lives.
 4. Open it from gameplay: `Create Widget` → `Add to Viewport` (or `Add to Player Screen`). The widget registers itself on its player's stack and takes focus; no extra wiring.
-5. Play: Up/Down moves the hover (geometrically, no navigation links to author), Accept commits, mouse hover and click work too. Back does nothing yet; add `On Back Input Triggered` → `Remove from Parent`.
+5. Play: Up/Down moves the hover (geometrically, no navigation links to author), Accept commits, mouse hover and click work too. Back does nothing yet: a navigable widget only listens to Accept and the directions, so tick **Back** in Class Defaults → **Input Mask**, then override `Back Input Triggered` → `Remove From Stack`.
 
 How options are found: the default `GetOptions` walks the widget tree and collects every widget implementing `IKzSelectableWidgetInterface` with `IsSelectable` on, in tree order, including your own UserWidget entries (implement the interface in their Blueprint; remember the auto-created `Is Selectable` stub returns **false** until you make it return true). To scope collection to one container, override `GetOptions` → `GetOptionsUnder(MyVerticalBox)`.
 
@@ -370,12 +370,12 @@ Custom settings (volumes, gameplay flags): leave `Setting = None` and wire `On V
 3. Confirm-on-exit flow: set `bApplyImmediately = false` on the rows you want gated, then:
 
    ```
-   On Back Input Triggered
+   Back Input Triggered
      → HasChangedOptions?
         false → RemoveFromStack
-        true  → ShowPrompt("Apply changes?", "Apply", "Discard", Confirmed, Discarded)
-   Confirmed → KzSettingsLibrary::ApplySettings → RemoveFromStack
-   Discarded → RevertOptions → RemoveFromStack
+        true  → ShowPrompt("Apply changes?", "Apply", "Discard", OnResult(bConfirmed))
+   bConfirmed → KzSettingsLibrary::ApplySettings → RemoveFromStack
+   otherwise  → RevertOptions → RemoveFromStack
    ```
 
    `RevertOptions` restores every row to its value at screen activation *through its own setter*, so displays and custom `On Value Changed` wiring update too. Rows re-read their values and re-baseline on every screen activation (`Resync`), which keeps switcher-page settings honest across visits.
