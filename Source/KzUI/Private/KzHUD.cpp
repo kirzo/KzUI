@@ -6,6 +6,8 @@
 
 #include "Algo/AnyOf.h"
 #include "Blueprint/UserWidget.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 
 namespace
@@ -97,7 +99,15 @@ void AKzHUD::RemovePause(UObject* Source)
 
 	if (GetNetMode() == NM_Standalone)
 	{
-		UGameplayStatics::SetGamePaused(this, HasLiveSource(PauseSources));
+		// The pause is the world's: another local player's request keeps it
+		bool bRequested = false;
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It && !bRequested; ++It)
+		{
+			const APlayerController* PlayerController = It->Get();
+			const AKzHUD* HUD = PlayerController ? PlayerController->GetHUD<AKzHUD>() : nullptr;
+			bRequested = HUD && HasLiveSource(HUD->PauseSources);
+		}
+		UGameplayStatics::SetGamePaused(this, bRequested);
 	}
 }
 

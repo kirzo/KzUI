@@ -26,7 +26,8 @@ struct KZUI_API FKzHUDWidget
 
 /**
  * A player's UI in a map: puts widgets on layers (gameplay tags ordered in the KzUI settings), hides layers and pauses the game.
- * Hiding and pausing are counted by source: a layer shows again, and the game resumes, once every source has removed its request.
+ * Hiding and pausing are counted by source: a layer shows again once every source has removed its request, and the game resumes
+ * once every source of every local player's KzHUD has.
  * Hiding a tag hides the layers under it too.
  */
 UCLASS()
@@ -55,7 +56,7 @@ public:
 
 	/**
 	 * Pauses the game, only outside a networked one: there the world goes on for everyone, as a player's menu cannot stop the others,
-	 * and the request is just counted.
+	 * and the request is just counted. Pause only through here: Set Game Paused or the pause command skip the count.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "KzUI", meta = (DefaultToSelf = "Source"))
 	void PushPause(UObject* Source);
