@@ -43,6 +43,10 @@ public:
 	UPROPERTY(Category = "KzUI|Input", EditAnywhere)
 	bool bSoloInput = false;
 
+	/** Pauses the game while the widget is active, through Push Pause of its player's KzHUD: only outside a networked game, and not without a KzHUD. */
+	UPROPERTY(Category = "KzUI", EditAnywhere)
+	bool bPauseWhileOpen = false;
+
 	/** Inputs this widget reacts to. */
 	UPROPERTY(Category = "KzUI|Input", EditAnywhere, meta = (Bitmask, BitmaskEnum = "/Script/KzUI.EKzUIInputType"))
 	uint32 InputMask = 0;

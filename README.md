@@ -408,7 +408,7 @@ Nothing extra to enable; it is the default model:
 3. From any Blueprint, **Get Kz HUD**:
    - **Add To Layer** puts any other widget on a layer.
    - **Push Layer Hidden** / **Remove Layer Hidden** hide a layer, for a cinematic or a menu. Hiding `UI.Layer.Gameplay` also hides `UI.Layer.Gameplay.HUD`. The layer shows again once every Source has removed its request, and each widget gets back the visibility it had.
-   - **Push Pause** / **Remove Pause** pause the game with `SetGamePaused`, counted the same way. Only outside a networked game: there one player's menu cannot stop the others, so the world goes on and the requests are only counted.
+   - **Push Pause** / **Remove Pause** pause the game with `SetGamePaused`, counted the same way. Only outside a networked game: there one player's menu cannot stop the others, so the world goes on and the requests are only counted. A screen with **`bPauseWhileOpen`** does it by itself: it pushes the pause on its player's KzHUD when it activates and removes it when it deactivates, however it closes. Ticked on the prompt class, every prompt pauses while open.
    - **Get Widget** returns the widget of a class on the HUD's layers, such as one it created at the start.
 
 Whoever pushes removes, with the same Source (Self by default in Blueprint). Hidden widgets are collapsed: do not hide a layer whose widgets must keep ticking mid-animation.

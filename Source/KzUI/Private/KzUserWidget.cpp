@@ -1,6 +1,7 @@
 // Copyright 2026 kirzo
 
 #include "KzUserWidget.h"
+#include "KzHUD.h"
 #include "KzPromptWidget.h"
 #include "KzUIInputSettings.h"
 #include "KzUIInputSubsystem.h"
@@ -26,6 +27,14 @@ static int32 GetViewportZOrder(const UUserWidget* Widget)
 		}
 	}
 	return 0;
+}
+
+/** The KzHUD of the widget's player, if it has one that is not being torn down with its map. */
+static AKzHUD* GetOwningKzHUD(const UUserWidget* Widget)
+{
+	const APlayerController* PlayerController = Widget->GetOwningPlayer();
+	AKzHUD* HUD = PlayerController ? PlayerController->GetHUD<AKzHUD>() : nullptr;
+	return IsValid(HUD) ? HUD : nullptr;
 }
 
 #define ADD_INPUT_CALLBACKS(Type) \
@@ -112,6 +121,10 @@ void UKzUserWidget::NativeConstruct()
 void UKzUserWidget::Activate()
 {
 	bActive = true;
+	if (AKzHUD* HUD = bPauseWhileOpen ? GetOwningKzHUD(this) : nullptr)
+	{
+		HUD->PushPause(this);
+	}
 	OnActivated();
 }
 
@@ -120,6 +133,10 @@ void UKzUserWidget::Deactivate()
 	if (bActive)
 	{
 		bActive = false;
+		if (AKzHUD* HUD = bPauseWhileOpen ? GetOwningKzHUD(this) : nullptr)
+		{
+			HUD->RemovePause(this);
+		}
 		OnDeactivated();
 	}
 }
