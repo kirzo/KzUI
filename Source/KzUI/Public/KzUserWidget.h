@@ -148,9 +148,13 @@ public:
 	UFUNCTION(Category = "KzUI", BlueprintCallable)
 	void RemoveFromStack(bool bPropagate = false);
 
-	/** With bHideWhileOpen, this widget collapses while the child is up and restores its previous visibility when the child is removed. */
-	UFUNCTION(Category = "KzUI|Children", BlueprintCallable)
+	/** With bHideWhileOpen, this widget collapses while the child is up and restores its previous visibility when the child is removed. Blueprints use the Create Dynamic Child node, which also sets the Expose on Spawn variables. */
+	UFUNCTION(Category = "KzUI|Children", BlueprintCallable, meta = (BlueprintInternalUseOnly = "true"))
 	UKzUserWidget* CreateDynamicChild(TSubclassOf<UKzUserWidget> ContentClass, int32 ZOrder = 0, bool bHideWhileOpen = false);
+
+	/** Creates a child for this widget's player without adding it, so the Create Dynamic Child nodes can set its variables before its Construct. */
+	UFUNCTION(Category = "KzUI|Children", BlueprintCallable, meta = (BlueprintInternalUseOnly = "true"))
+	UKzUserWidget* CreateDynamicChildInstance(TSubclassOf<UKzUserWidget> ContentClass);
 
 	/** Content goes to its owning player's screen (the viewport without one), at ZOrder or one above this widget's screen, whichever is higher. */
 	UFUNCTION(Category = "KzUI|Children", BlueprintCallable)
@@ -160,7 +164,7 @@ public:
 	UFUNCTION(Category = "KzUI|Children", BlueprintCallable, meta = (AdvancedDisplay = "bDefaultToCancel,AutoCancelTime,ClassOverride", AutoCreateRefTerm = "OnResult"))
 	UKzPromptWidget* ShowPrompt(FText Message, FText ConfirmMessage, FText CancelMessage, FKzUIPromptResultDelegate OnResult, bool bDefaultToCancel = false, float AutoCancelTime = 0.0f, TSubclassOf<UKzPromptWidget> ClassOverride = nullptr);
 
-	UFUNCTION(Category = "KzUI|Children", BlueprintCallable)
+	UFUNCTION(Category = "KzUI|Children", BlueprintCallable, meta = (BlueprintInternalUseOnly = "true"))
 	UKzUserWidget* CreateSlottedDynamicChild(UPanelWidget* Panel, TSubclassOf<UKzUserWidget> ContentClass);
 
 	UFUNCTION(Category = "KzUI|Children", BlueprintCallable)

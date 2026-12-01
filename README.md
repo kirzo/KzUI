@@ -289,10 +289,11 @@ This is the machinery behind dual-use buttons: a "Hold B to leave" lobby widget 
 
 A screen can open exactly one child screen at a time; while the child lives, the parent's input is suspended automatically:
 
-- **`CreateDynamicChild(Class, ZOrder, bHideWhileOpen)`**: creates the child and adds it to the viewport, always above the parent's screen, even when the parent opens it while constructing. With `bHideWhileOpen`, the parent collapses and restores its exact previous visibility when the child closes.
-- **`CreateSlottedDynamicChild(Panel, Class)`**: same, but places the child *inside* one of the parent's panels (a persistent frame around swappable content).
+- **Create Dynamic Child** (`CreateDynamicChild(Class, ZOrder, bHideWhileOpen)` in C++): creates the child and adds it to the viewport, always above the parent's screen, even when the parent opens it while constructing. With `bHideWhileOpen`, the parent collapses and restores its exact previous visibility when the child closes.
+- **Create Slotted Dynamic Child** (`CreateSlottedDynamicChild(Panel, Class)` in C++): same, but places the child *inside* one of the parent's panels (a persistent frame around swappable content).
+- Both Blueprint nodes work like **Create Widget**: the child's **Expose on Spawn** variables show up as pins and are set before its `Construct`, and the return value has the chosen class.
 - The child closes itself with **`RemoveFromStack`**; the parent gets focus back and `On Child Removed` fires.
-- To react to a *specific* child closing, bind to the instance: `CreateDynamicChild` → **Bind Event to On Removed From Parent**. Identification by binding, not by name comparison.
+- To react to a *specific* child closing, bind to the instance: **Create Dynamic Child** → **Bind Event to On Removed From Parent**. Identification by binding, not by name comparison.
 
 ### 10. Modal Prompts
 

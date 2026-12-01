@@ -356,18 +356,18 @@ void UKzUserWidget::RemoveFromStack(bool bPropagate)
 
 UKzUserWidget* UKzUserWidget::CreateDynamicChild(TSubclassOf<UKzUserWidget> ContentClass, int32 ZOrder, bool bHideWhileOpen)
 {
-	if (!ContentClass)
-	{
-		return nullptr;
-	}
-
-	UKzUserWidget* Content = CreateWidget<UKzUserWidget>(this, ContentClass.Get());
-	if (!Content)
-	{
-		return nullptr;
-	}
-	Content->SetOwningLocalPlayer(GetOwningLocalPlayer());
+	UKzUserWidget* Content = CreateDynamicChildInstance(ContentClass);
 	AddDynamicChild(Content, ZOrder, bHideWhileOpen);
+	return Content;
+}
+
+UKzUserWidget* UKzUserWidget::CreateDynamicChildInstance(TSubclassOf<UKzUserWidget> ContentClass)
+{
+	UKzUserWidget* Content = ContentClass ? CreateWidget<UKzUserWidget>(this, ContentClass.Get()) : nullptr;
+	if (Content)
+	{
+		Content->SetOwningLocalPlayer(GetOwningLocalPlayer());
+	}
 	return Content;
 }
 
@@ -425,17 +425,12 @@ UKzPromptWidget* UKzUserWidget::ShowPrompt(FText Message, FText ConfirmMessage, 
 
 UKzUserWidget* UKzUserWidget::CreateSlottedDynamicChild(UPanelWidget* Panel, TSubclassOf<UKzUserWidget> ContentClass)
 {
-	if (!ContentClass || !Panel)
+	if (!Panel)
 	{
 		return nullptr;
 	}
 
-	UKzUserWidget* Content = CreateWidget<UKzUserWidget>(this, ContentClass.Get());
-	if (!Content)
-	{
-		return nullptr;
-	}
-	Content->SetOwningLocalPlayer(GetOwningLocalPlayer());
+	UKzUserWidget* Content = CreateDynamicChildInstance(ContentClass);
 	AddSlottedDynamicChild(Panel, Content);
 	return Content;
 }
