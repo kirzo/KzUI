@@ -52,10 +52,14 @@ FKzUIEditorStyle::FKzUIEditorStyle()
 	// UMG palette and hierarchy, in the engine's 16 px white style with the focus yellow; Widget Blueprints show the icon of their native parent in the hierarchy
 	const TCHAR* Widgets[] = {
 		TEXT("KzImage"), TEXT("KzInputIcon"), TEXT("KzProgressBar"), TEXT("KzTextBlock"), TEXT("KzWidgetSwitcher"), TEXT("KzSwitcherPage"), TEXT("KzSplashPage"),
-		TEXT("KzUserWidget"), TEXT("KzNavigableWidget"), TEXT("KzOptionWidget"), TEXT("KzSpinner"), TEXT("KzSlider"), TEXT("KzToggle"), TEXT("KzPromptWidget"), TEXT("KzSplashWidget")
+		TEXT("KzUserWidget"), TEXT("KzNavigableWidget"), TEXT("KzOptionWidget"), TEXT("KzSpinner"), TEXT("KzSlider"), TEXT("KzToggle"), TEXT("KzPromptWidget"), TEXT("KzSplashWidget"),
+		TEXT("KzPlacementBox")
 	};
 	for (const TCHAR* Widget : Widgets)
 	{
 		Set(*FString::Printf(TEXT("ClassIcon.%s"), Widget), new FSlateVectorImageBrush(RootToContentDir(FString(TEXT("Icons/Widgets/")) + Widget, TEXT(".svg")), FVector2D(16.0f, 16.0f)));
 	}
+
+	// Components, in the widgets' style: the Add Component menu and the actor's component tree
+	Set("ClassIcon.KzScreenPlacementComponent", new FSlateVectorImageBrush(RootToContentDir(TEXT("Icons/ScreenPlacement"), TEXT(".svg")), FVector2D(16.0f, 16.0f)));
 }
