@@ -21,6 +21,12 @@ struct KZUI_API FKzScreenPlacement
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Placement")
 	FVector2D Alignment = FVector2D(0.5, 0.5);
 
+#if WITH_EDITORONLY_DATA
+	/** Size of the rectangle the editor draws to frame it while looking through the camera, in pixels of a 1080p screen. Only a preview. */
+	UPROPERTY(EditAnywhere, Category = "Placement")
+	FVector2D PreviewSize = FVector2D(400.0, 300.0);
+#endif
+
 	bool operator==(const FKzScreenPlacement& Other) const { return Position == Other.Position && Alignment == Other.Alignment; }
 };
 
@@ -36,4 +42,12 @@ class KZUI_API UKzScreenPlacementComponent : public UActorComponent
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Placement", meta = (Categories = "UI.Placement", ForceInlineRow))
 	TMap<FGameplayTag, FKzScreenPlacement> Placements;
+
+#if WITH_EDITOR
+	/**
+	 * Draws the placements of the camera an editor viewport looks through, piloted or as Sequencer's camera cut: a cross on each Position
+	 * and a Preview Size rectangle around it by its Alignment, with its tag.
+	 */
+	static void DrawPreviews(class UCanvas* Canvas, class APlayerController* Player);
+#endif
 };

@@ -1,7 +1,9 @@
 // Copyright 2026 kirzo
 
+#include "KzScreenPlacementComponent.h"
 #include "KzSettingsLibrary.h"
 #include "KzUIInputSubsystem.h"
+#include "Debug/DebugDrawService.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -30,17 +32,26 @@ public:
 				UKzSettingsLibrary::ApplyVolumes(GameInstance);
 			}
 		);
+
+#if WITH_EDITOR
+		// Editor viewports only: a game's view never draws it
+		PlacementPreviewHandle = UDebugDrawService::Register(TEXT("Editor"), FDebugDrawDelegate::CreateStatic(&UKzScreenPlacementComponent::DrawPreviews));
+#endif
 	}
 
 	virtual void ShutdownModule() override
 	{
 		IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(ConnectionHandle);
 		FWorldDelegates::OnStartGameInstance.Remove(StartGameInstanceHandle);
+#if WITH_EDITOR
+		UDebugDrawService::Unregister(PlacementPreviewHandle);
+#endif
 	}
 
 private:
 	FDelegateHandle ConnectionHandle;
 	FDelegateHandle StartGameInstanceHandle;
+	FDelegateHandle PlacementPreviewHandle;
 };
 
 IMPLEMENT_MODULE(FKzUIModule, KzUI)

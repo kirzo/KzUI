@@ -426,6 +426,8 @@ A dialogue menu over a campfire scene may belong at the right in a wide shot and
 
 While that camera is the player's view target, the box sits there; a camera cut moves it in the same frame, and a blend moves it once the blend ends. With a view target that has no entry for its tag, the box goes back to its layout. The size stays as laid out.
 
+To frame it without playing, pilot the camera or preview the sequence through its Camera Cuts: the editor viewport draws each entry as a cross on its Position and a rectangle of its editor-only **Preview Size** (pixels of a 1080p screen) placed by its Alignment, with its tag.
+
 ---
 
 ## Notes and Caveats
