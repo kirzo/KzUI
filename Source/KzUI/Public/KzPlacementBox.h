@@ -14,7 +14,8 @@ class SBox;
 /**
  * Places its content where the owning player's view target says, through the target's Kz Screen Placement Component and this box's
  * Placement tag: a choice menu moves with each camera cut of a cinematic. Goes straight in a Canvas Panel, anchored to a point, and
- * sets that slot's anchors; while the view target has no placement for the tag, the slot keeps the layout it was given.
+ * sets that slot's anchors, so placements are fractions of that panel; while the view target has no placement for the tag, the slot
+ * keeps the layout it was given.
  */
 UCLASS(meta = (PrioritizeCategories = "KzUI"))
 class KZUI_API UKzPlacementBox : public UContentWidget

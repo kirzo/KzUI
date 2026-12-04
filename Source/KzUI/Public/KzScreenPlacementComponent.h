@@ -13,7 +13,10 @@ struct KZUI_API FKzScreenPlacement
 {
 	GENERATED_BODY()
 
-	/** As a fraction of the screen: 0, 0 is the top left corner and 1, 1 the bottom right. */
+	/**
+	 * As a fraction of the Canvas Panel the Kz Placement Box is in, the screen if it fills it: 0, 0 its top left corner and 1, 1 its bottom
+	 * right. In a Canvas Panel inside an aspect-locked Size Box it is a fraction of the shot, whatever the screen.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Placement")
 	FVector2D Position = FVector2D(0.5, 0.5);
 
