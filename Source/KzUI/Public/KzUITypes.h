@@ -14,6 +14,9 @@ namespace Kz::Tags::UI
 {
 	KZUI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(HUDLayer);
 	KZUI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(MenuLayer);
+
+	/** Root of the screen placements a view target gives Kz Placement Boxes. A project adds its own under it. */
+	KZUI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Placement);
 }
 
 UENUM(BlueprintType, meta = (Bitflags))

@@ -42,6 +42,7 @@
   - [13. Splash Screens](#13-splash-screens)
   - [14. Local Multiplayer](#14-local-multiplayer)
   - [15. Layers and the HUD](#15-layers-and-the-hud)
+  - [16. Placing Widgets per Camera](#16-placing-widgets-per-camera)
 - [Notes and Caveats](#notes-and-caveats)
 - [Asset Naming](#asset-naming)
 - [Repository Layout](#repository-layout)
@@ -101,6 +102,7 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 - **`UKzTextBlock`**: TextBlock with per-state class-based styles that blend and loop, inline input icons parsed from tokens (`"Press {Accept} to join"`), per-word auto wrap, justification-aware spacing, auto icon sizing, and linked widgets that share its hover and selection.
 - **`UKzImage` / `UKzInputIcon` / `UKzUIFlipbook`**: image with per-state looks, soft-texture streaming helpers, flipbook playback synced to a global clock, dynamic material parameter access; the input icon resolves itself from the icon theme and refreshes on device changes.
 - **`UKzProgressBar`**: progress bar with per-state looks, so a slider row's bar reacts with its texts.
+- **`UKzPlacementBox` / `UKzScreenPlacementComponent`**: a box that moves its content to where the player's current camera says, by tag, so a menu can sit somewhere else in each shot of a cinematic.
 
 ### Themes and styles
 
@@ -413,6 +415,16 @@ Nothing extra to enable; it is the default model:
    - **Get Widget** returns the widget of a class on the HUD's layers, such as one it created at the start.
 
 Whoever pushes removes, with the same Source (Self by default in Blueprint). Hidden widgets are collapsed: do not hide a layer whose widgets must keep ticking mid-animation.
+
+### 16. Placing Widgets per Camera
+
+A dialogue menu over a campfire scene may belong at the right in a wide shot and at the left in a close-up. The camera decides:
+
+1. Add gameplay tags under `UI.Placement` for what moves, such as `UI.Placement.Choices`.
+2. In the widget, put what moves inside a **Kz Placement Box** (Palette → Kz UI), directly in a Canvas Panel and anchored to a point, and set its **Placement** tag. Lay it out where it should be when no camera says otherwise.
+3. On each camera that should move it, such as every Cine Camera Actor of a Level Sequence, add a **Kz Screen Placement** component. In **Placements**, add the tag with a **Position** (0, 0 is the top left of the screen, 1, 1 the bottom right) and the **Alignment** of the box that lands there.
+
+While that camera is the player's view target, the box sits there; a camera cut moves it in the same frame, and a blend moves it once the blend ends. With a view target that has no entry for its tag, the box goes back to its layout. The size stays as laid out.
 
 ---
 
