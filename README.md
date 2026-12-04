@@ -422,11 +422,25 @@ A dialogue menu over a campfire scene may belong at the right in a wide shot and
 
 1. Add gameplay tags under `UI.Placement` for what moves, such as `UI.Placement.Choices`.
 2. In the widget, put what moves inside a **Kz Placement Box** (Palette → Kz UI), directly in a Canvas Panel and anchored to a point, and set its **Placement** tag. Lay it out where it should be when no camera says otherwise.
-3. On each camera that should move it, such as every Cine Camera Actor of a Level Sequence, add a **Kz Screen Placement** component. In **Placements**, add the tag with a **Position** (0, 0 is the top left of the screen, 1, 1 the bottom right) and the **Alignment** of the box that lands there.
+3. On each camera that should move it, such as every Cine Camera Actor of a Level Sequence, add a **Kz Screen Placement** component. In **Placements**, add the tag with a **Position** (0, 0 is the top left of the box's Canvas Panel, 1, 1 its bottom right) and the **Alignment** of the box that lands there.
 
 While that camera is the player's view target, the box sits there; a camera cut moves it in the same frame, and a blend moves it once the blend ends. With a view target that has no entry for its tag, the box goes back to its layout. The size stays as laid out.
 
-To frame it without playing, pilot the camera or preview the sequence through its Camera Cuts: the editor viewport draws each entry as a cross on its Position and a rectangle of its editor-only **Preview Size** (pixels of a 1080p screen) placed by its Alignment, with its tag.
+**The frame is the Canvas Panel.** Position sets the box's anchors in its Canvas Panel, so it is a fraction of that panel, not of the screen. The widget decides what it is measured against:
+
+- **A Canvas Panel filling the screen**: a fraction of the screen. On a screen wider than the shot, the box drifts away from what it was placed next to.
+- **A Canvas Panel inside an aspect-locked Size Box**: a fraction of the shot, on any screen. The Size Box fills the screen with **Min Aspect Ratio** and **Max Aspect Ratio** set, and the Canvas Panel inside keeps its default Fill alignment; Slate fits the largest rectangle within that range and centers it. For cameras composed at 16:9 that also run on 16:10 tablets, Min `1.6` and Max `1.7778`:
+
+```
+Size Box (Min Aspect Ratio 1.6, Max Aspect Ratio 1.7778)
+└─ Canvas Panel
+   └─ Kz Placement Box
+      └─ the menu
+```
+
+The frame matches what each camera shows as long as the cameras render the same range: with **Constrain Aspect Ratio** on at 16:9, a 16:10 screen shows the shot between bars, while the frame takes the whole 16:10, so placements shift slightly in height there.
+
+To frame it without playing, pilot the camera or preview the sequence through its Camera Cuts: the editor viewport draws each entry as a cross on its Position and a rectangle of its editor-only **Preview Size** (pixels of a 1080p screen) placed by its Alignment, with its tag. The preview is measured against the camera's image, which is the frame of the Size Box layout above.
 
 ---
 
