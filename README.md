@@ -406,7 +406,7 @@ Nothing extra to enable; it is the default model:
 
 `AKzHUD` is a HUD actor, so the engine creates one per player controller in every map, with the class the GameMode names: its state never outlives the map.
 
-1. **Layers**: **Project Settings → KzUI → Layers** gives each layer tag a ZOrder; higher draws on top. KzUI declares the two almost every game has, `UI.Layer.HUD` (0) and `UI.Layer.Menu` (100). Add your own as gameplay tags under `UI.Layer` (`UI.Layer.Subtitle`...) with their ZOrder. A tag without an entry takes its closest parent's.
+1. **Layers**: **Project Settings → KzUI → Layers** gives each layer tag a ZOrder, higher drawing on top, and its **Fade In Time** and **Fade Out Time** (0, at once). KzUI declares the two almost every game has, `UI.Layer.HUD` (0) and `UI.Layer.Menu` (100). Add your own as gameplay tags under `UI.Layer` (`UI.Layer.Subtitle`...) with their ZOrder. A tag without an entry takes its closest parent's.
 2. Create a Blueprint of **`KzHUD`**, fill **Widgets** with the widgets to create when the map starts and their layer, and set it as the GameMode's **HUD Class**.
 3. From any Blueprint, **Get Kz HUD**:
    - **Add To Layer** puts any other widget on a layer.
@@ -414,7 +414,7 @@ Nothing extra to enable; it is the default model:
    - **Push Pause** / **Remove Pause** pause the game with `SetGamePaused`, counted the same way, and across local players: the game resumes once no player's KzHUD has a request left, so one player's prompt closing never resumes another's pause menu. Pause only through these; `Set Game Paused` or the `pause` command skip the count. Only outside a networked game: there one player's menu cannot stop the others, so the world goes on and the requests are only counted. A screen with **`bPauseWhileOpen`** does it by itself: it pushes the pause on its player's KzHUD when it activates and removes it when it deactivates, however it closes. Ticked on the prompt class, every prompt pauses while open.
    - **Get Widget** returns the widget of a class on the HUD's layers, such as one it created at the start.
 
-Whoever pushes removes, with the same Source (Self by default in Blueprint). Hidden widgets are collapsed: do not hide a layer whose widgets must keep ticking mid-animation.
+Whoever pushes removes, with the same Source (Self by default in Blueprint). A hidden layer's widgets fade their render opacity out and are then collapsed: do not hide a layer whose widgets must keep ticking mid-animation. Showing it again fades them back in to the opacity they had, from wherever a fade left them. Fades run in real time, also paused or in slow motion.
 
 ### 16. Placing Widgets per Camera
 

@@ -37,6 +37,14 @@ void AKzHUD::BeginPlay()
 	}
 }
 
+void AKzHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	FTSTicker::RemoveTicker(FadeTicker);
+	FadeTicker.Reset();
+
+	Super::EndPlay(EndPlayReason);
+}
+
 void AKzHUD::AddToLayer(UUserWidget* Widget, FGameplayTag Layer)
 {
 	if (!Widget)
@@ -49,9 +57,18 @@ void AKzHUD::AddToLayer(UUserWidget* Widget, FGameplayTag Layer)
 	{
 		Widget->SetOwningPlayer(GetOwningPlayerController());
 	}
-	Widget->AddToPlayerScreen(UKzUIInputSettings::Get()->GetLayerZOrder(Layer));
+	Widget->AddToPlayerScreen(UKzUIInputSettings::Get()->GetLayer(Layer).ZOrder);
 
-	LayerWidgets.Add({ Widget, Layer });
+	FLayerWidget& Entry = LayerWidgets.Add_GetRef({ Widget, Layer });
+
+	// Joining a hidden layer, it starts hidden instead of fading out
+	if (IsLayerHidden(Layer))
+	{
+		Entry.Alpha = 0.0f;
+		Entry.ShownOpacity = Widget->GetRenderOpacity();
+		Entry.ShownVisibility = Widget->GetVisibility();
+		Widget->SetVisibility(ESlateVisibility::Collapsed);
+	}
 	RefreshLayers();
 }
 
@@ -142,19 +159,56 @@ void AKzHUD::RefreshLayers()
 	// A widget removed from the screen leaves its layer
 	LayerWidgets.RemoveAll([](const FLayerWidget& Entry) { return !Entry.Widget.IsValid() || !Entry.Widget->IsInViewport(); });
 
+	if (StepFades(0.0f) && !FadeTicker.IsValid())
+	{
+		FadeTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &AKzHUD::TickFades));
+	}
+}
+
+bool AKzHUD::StepFades(float DeltaTime)
+{
+	bool bFading = false;
 	for (FLayerWidget& Entry : LayerWidgets)
 	{
 		UUserWidget* Widget = Entry.Widget.Get();
 		const bool bLayerHidden = IsLayerHidden(Entry.Layer);
-		if (bLayerHidden && !Entry.ShownVisibility.IsSet())
+		if (!Widget || Entry.Alpha == (bLayerHidden ? 0.0f : 1.0f))
 		{
-			Entry.ShownVisibility = Widget->GetVisibility();
-			Widget->SetVisibility(ESlateVisibility::Collapsed);
+			continue;
 		}
-		else if (!bLayerHidden && Entry.ShownVisibility.IsSet())
+
+		if (Entry.Alpha == 1.0f)
+		{
+			Entry.ShownOpacity = Widget->GetRenderOpacity();
+		}
+		if (Entry.ShownVisibility.IsSet())
 		{
 			Widget->SetVisibility(Entry.ShownVisibility.GetValue());
 			Entry.ShownVisibility.Reset();
 		}
+
+		const FKzUILayer& Layer = UKzUIInputSettings::Get()->GetLayer(Entry.Layer);
+		const float Time = bLayerHidden ? Layer.FadeOutTime : Layer.FadeInTime;
+		const float Step = Time > 0.0f ? DeltaTime / Time : 1.0f;
+		Entry.Alpha = bLayerHidden ? FMath::Max(Entry.Alpha - Step, 0.0f) : FMath::Min(Entry.Alpha + Step, 1.0f);
+		Widget->SetRenderOpacity(Entry.ShownOpacity * Entry.Alpha);
+
+		if (Entry.Alpha == 0.0f)
+		{
+			Entry.ShownVisibility = Widget->GetVisibility();
+			Widget->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		bFading |= Entry.Alpha != (bLayerHidden ? 0.0f : 1.0f);
 	}
+	return bFading;
+}
+
+bool AKzHUD::TickFades(float DeltaTime)
+{
+	if (StepFades(DeltaTime))
+	{
+		return true;
+	}
+	FadeTicker.Reset();
+	return false;
 }

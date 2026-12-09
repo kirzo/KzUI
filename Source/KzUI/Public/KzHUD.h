@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Containers/Ticker.h"
 #include "GameFramework/HUD.h"
 #include "GameplayTagContainer.h"
 #include "KzUITypes.h"
@@ -28,7 +29,7 @@ struct KZUI_API FKzHUDWidget
  * A player's UI in a map: puts widgets on layers (gameplay tags ordered in the KzUI settings), hides layers and pauses the game.
  * Hiding and pausing are counted by source: a layer shows again once every source has removed its request, and the game resumes
  * once every source of every local player's KzHUD has.
- * Hiding a tag hides the layers under it too.
+ * Hiding a tag hides the layers under it too. A layer's widgets fade out and in by its Fade Out and Fade In times, in real time.
  */
 UCLASS()
 class KZUI_API AKzHUD : public AHUD
@@ -81,12 +82,19 @@ protected:
 	TArray<FKzHUDWidget> Widgets;
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
 	struct FLayerWidget
 	{
 		TWeakObjectPtr<UUserWidget> Widget;
 		FGameplayTag Layer;
+
+		/** How shown it is, from 0, collapsed, to 1; its render opacity follows it while it fades. */
+		float Alpha = 1.0f;
+
+		/** The render opacity it had fully shown, given back when it is again. */
+		float ShownOpacity = 1.0f;
 
 		/** The visibility it had when its layer was hidden, given back when the layer shows. */
 		TOptional<ESlateVisibility> ShownVisibility;
@@ -96,5 +104,13 @@ private:
 	TMap<FGameplayTag, TSet<TWeakObjectPtr<UObject>>> HiddenLayers;
 	TSet<TWeakObjectPtr<UObject>> PauseSources;
 
+	/** Ticks the fades while there are any, on the core ticker so pauses and slow motion don't hold them. */
+	FTSTicker::FDelegateHandle FadeTicker;
+
 	void RefreshLayers();
+
+	/** Moves each widget DeltaTime towards how its layer should be; true while any has further to go. */
+	bool StepFades(float DeltaTime);
+
+	bool TickFades(float DeltaTime);
 };

@@ -28,6 +28,25 @@ struct KZUI_API FKzUIVolumeChannel
 	float DefaultVolume = 1.0f;
 };
 
+/** A screen layer: where it draws and how its widgets fade when it is hidden or shown again. */
+USTRUCT(BlueprintType)
+struct KZUI_API FKzUILayer
+{
+	GENERATED_BODY()
+
+	/** Higher draws on top. */
+	UPROPERTY(Category = Layers, EditAnywhere)
+	int32 ZOrder = 0;
+
+	/** Seconds its widgets take to fade in when it shows again; 0 shows them at once. */
+	UPROPERTY(Category = Layers, EditAnywhere, meta = (ClampMin = 0, Units = "Seconds"))
+	float FadeInTime = 0.0f;
+
+	/** Seconds its widgets take to fade out when it is hidden; 0 hides them at once. */
+	UPROPERTY(Category = Layers, EditAnywhere, meta = (ClampMin = 0, Units = "Seconds"))
+	float FadeOutTime = 0.0f;
+};
+
 /**
  * Project-wide key mapping for semantic UI inputs. Available under
  * Project Settings -> Plugins -> KzUI.
@@ -88,12 +107,12 @@ public:
 	UPROPERTY(Category = Prompt, EditAnywhere, Config)
 	TSoftClassPtr<UKzPromptWidget> PromptClass;
 
-	/** Screen layers that AKzHUD puts widgets on, as gameplay tags, with their ZOrder: higher draws on top. Starts with UI.Layer.HUD (0) and UI.Layer.Menu (100). A tag without an entry takes its closest parent's. */
+	/** Screen layers that AKzHUD puts widgets on, as gameplay tags, with their ZOrder and fades. Starts with UI.Layer.HUD (0) and UI.Layer.Menu (100). A tag without an entry takes its closest parent's. */
 	UPROPERTY(Category = Layers, EditAnywhere, Config, meta = (Categories = "UI.Layer", ForceInlineRow))
-	TMap<FGameplayTag, int32> Layers;
+	TMap<FGameplayTag, FKzUILayer> Layers;
 
-	/** ZOrder of the layer or of its closest parent in Layers; 0 if none has one. */
-	int32 GetLayerZOrder(FGameplayTag Layer) const;
+	/** The entry of the layer or of its closest parent in Layers; ZOrder 0 and no fades if none has one. */
+	const FKzUILayer& GetLayer(FGameplayTag Layer) const;
 
 	/** Volumes the player can set, by the name settings rows and UKzSettingsLibrary::SetVolume use. Applied when each game instance starts, after its first world loads. */
 	UPROPERTY(Category = Audio, EditAnywhere, Config, meta = (ForceInlineRow))

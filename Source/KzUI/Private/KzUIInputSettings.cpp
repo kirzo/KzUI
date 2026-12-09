@@ -102,8 +102,10 @@ UKzUIInputSettings::UKzUIInputSettings()
 
 	InputMap = MakeDefaultInputMap();
 
-	Layers.Add(Kz::Tags::UI::HUDLayer, 0);
-	Layers.Add(Kz::Tags::UI::MenuLayer, 100);
+	FKzUILayer Menu;
+	Menu.ZOrder = 100;
+	Layers.Add(Kz::Tags::UI::HUDLayer, FKzUILayer());
+	Layers.Add(Kz::Tags::UI::MenuLayer, Menu);
 }
 
 void UKzUIInputSettings::PostInitProperties()
@@ -138,16 +140,17 @@ const FKzUIInputDefinition* UKzUIInputSettings::FindInputDefinition(EKzUIInputTy
 	return Resolved->Find(Input);
 }
 
-int32 UKzUIInputSettings::GetLayerZOrder(FGameplayTag Layer) const
+const FKzUILayer& UKzUIInputSettings::GetLayer(FGameplayTag Layer) const
 {
 	for (FGameplayTag Tag = Layer; Tag.IsValid(); Tag = Tag.RequestDirectParent())
 	{
-		if (const int32* ZOrder = Layers.Find(Tag))
+		if (const FKzUILayer* Found = Layers.Find(Tag))
 		{
-			return *ZOrder;
+			return *Found;
 		}
 	}
-	return 0;
+	static const FKzUILayer None;
+	return None;
 }
 
 void UKzUIInputSettings::PostReloadConfig(FProperty* PropertyThatWasLoaded)
