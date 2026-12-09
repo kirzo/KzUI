@@ -199,7 +199,7 @@ Styles are Blueprint **classes**, so they cascade through inheritance. Create th
 2. Pick **`KzTextBlockStyle`** (e.g. `TSS_Menu`) and fill the state slots: `Normal`, `Hovered`, optionally `Selected` and `Disabled`. Empty slots fall back to `Normal`.
 3. Assign `TSS_Menu` to the `Style` property of your option KzTextBlocks.
 
-State resolution priority is `Disabled > Hovered > Selected > Normal`: the hover always shows while the cursor is on top, the selected look shows when the cursor is elsewhere. Per-instance `StateOverrides` swap individual states on one widget without a new style set.
+State resolution priority is `Disabled > Hovered > Selected > Normal`: the hover always shows while the cursor is on top, the selected look shows when the cursor is elsewhere. Per-instance `StateOverrides` swap individual states on one widget without a new style set. At runtime, **Set Look Override** shows one look over whatever the state is, blending in and out with the looks' transitions, for a situation the states do not cover (an interaction prompt that turns red while it is blocked); None gives the state back.
 
 States propagate: a row widget (a UserWidget option) forwards its hover/selection to the widgets returned by `GetLinkedSelectables`, so its inner texts light up with it, regardless of their own `Selectable` flag. A host that is not a navigable widget (a list that marks its own rows) gives a text its hovered look with **Set Widget Hovered**.
 

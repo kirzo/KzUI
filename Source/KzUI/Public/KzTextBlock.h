@@ -87,6 +87,9 @@ private:
 
 	bool bSelected = false;
 
+	UPROPERTY(Transient)
+	TSubclassOf<UKzTextStyle> LookOverride;
+
 	FKzStyleAnimator Animator;
 
 	TSharedPtr<SWrapBox> MyBox;
@@ -124,6 +127,10 @@ public:
 	/** Replaces the style set and refreshes the appearance. */
 	UFUNCTION(Category = "KzUI", BlueprintCallable)
 	void SetStyle(TSubclassOf<UKzTextBlockStyle> NewStyle);
+
+	/** Shows Look instead of the state's own, blending into it. None goes back to the state's look. */
+	UFUNCTION(Category = "KzUI", BlueprintCallable)
+	void SetLookOverride(TSubclassOf<UKzTextStyle> Look);
 
 	/** Empty makes the option available again. */
 	UFUNCTION(Category = "KzUI", BlueprintCallable)

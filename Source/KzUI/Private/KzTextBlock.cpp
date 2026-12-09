@@ -30,6 +30,15 @@ void UKzTextBlock::SetStyle(TSubclassOf<UKzTextBlockStyle> NewStyle)
 	ApplyStyle(false);
 }
 
+void UKzTextBlock::SetLookOverride(TSubclassOf<UKzTextStyle> Look)
+{
+	if (LookOverride != Look)
+	{
+		LookOverride = Look;
+		ApplyStyle(true);
+	}
+}
+
 void UKzTextBlock::SetText(FText InText)
 {
 	Super::SetText(InText);
@@ -188,7 +197,7 @@ EKzUIWidgetState UKzTextBlock::GetWidgetState() const
 void UKzTextBlock::ApplyStyle(bool bAnimate)
 {
 	const EKzUIWidgetState State = GetWidgetState();
-	const UKzTextStyle* Look = ResolveLook(State);
+	const UKzTextStyle* Look = LookOverride ? GetDefault<UKzTextStyle>(LookOverride) : ResolveLook(State);
 	if (!Look && State != EKzUIWidgetState::Normal)
 	{
 		Look = ResolveLook(EKzUIWidgetState::Normal);
