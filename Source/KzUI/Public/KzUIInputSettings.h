@@ -47,6 +47,20 @@ struct KZUI_API FKzUILayer
 	float FadeOutTime = 0.0f;
 };
 
+/** A UI level the player can pick in the settings. */
+USTRUCT(BlueprintType)
+struct KZUI_API FKzUILevel
+{
+	GENERATED_BODY()
+
+	UPROPERTY(Category = "UI Levels", EditAnywhere, BlueprintReadOnly, meta = (Categories = "UI.Level"))
+	FGameplayTag Tag;
+
+	/** Its name in the settings. */
+	UPROPERTY(Category = "UI Levels", EditAnywhere, BlueprintReadOnly)
+	FText DisplayName;
+};
+
 /**
  * Project-wide key mapping for semantic UI inputs. Available under
  * Project Settings -> Plugins -> KzUI.
@@ -125,6 +139,20 @@ public:
 	/** Applies the channels without a Target, for audio a Sound Class or Submix cannot reach. */
 	UPROPERTY(Category = Audio, EditAnywhere, Config)
 	TSoftClassPtr<UKzUIVolumeApplier> VolumeApplier;
+
+	/**
+	 * How much UI the player can ask for in the settings, from the least to the most: each level shows what the ones before it do, and a
+	 * Kz UI Level Box shows its content from its Level on. Empty, every box shows.
+	 */
+	UPROPERTY(Category = "UI Levels", EditAnywhere, Config)
+	TArray<FKzUILevel> UILevels;
+
+	/** The level of a player who has not picked one. Outside UILevels, the last one. */
+	UPROPERTY(Category = "UI Levels", EditAnywhere, Config, meta = (Categories = "UI.Level"))
+	FGameplayTag DefaultUILevel;
+
+	/** Where the level is in UILevels; INDEX_NONE outside it. */
+	int32 FindUILevel(FGameplayTag Level) const;
 
 private:
 	void AddMissingInputs();

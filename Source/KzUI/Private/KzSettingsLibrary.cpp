@@ -28,14 +28,29 @@ namespace
 	constexpr float MinGamma = 1.5f;
 	constexpr float MaxGamma = 3.0f;
 
-	/** GameUserSettings has no gamma or volumes, so they live in its ini under this section. */
+	/** GameUserSettings has no gamma, volumes or UI level, so they live in its ini under this section. */
 	const TCHAR* SavedSection = TEXT("/Script/KzUI.KzSettingsLibrary");
 	const TCHAR* GammaKey = TEXT("DisplayGamma");
+	const TCHAR* UILevelKey = TEXT("UILevel");
 
-	/** Language, Gamma and the volumes take effect right away; these mark them for saving on ApplySettings. */
+	/** Language, Gamma, the volumes and the UI level take effect right away; these mark them for saving on ApplySettings. */
 	bool bLanguagePending = false;
 	bool bGammaPending = false;
+	bool bUILevelPending = false;
 	TSet<FName> PendingVolumes;
+
+	/** The UI level the player picked, read the first time from the ini; empty if they never did. */
+	FGameplayTag& GetPickedUILevel()
+	{
+		static TOptional<FGameplayTag> Level;
+		if (!Level.IsSet())
+		{
+			FString Saved;
+			GConfig->GetString(SavedSection, UILevelKey, Saved, GGameUserSettingsIni);
+			Level = Saved.IsEmpty() ? FGameplayTag() : FGameplayTag::RequestGameplayTag(*Saved, false);
+		}
+		return Level.GetValue();
+	}
 
 	FString GetVolumeKey(FName Channel)
 	{
@@ -197,6 +212,14 @@ TArray<FText> UKzSettingsLibrary::GetSettingOptions(EKzUIStandardSetting Setting
 			}
 			break;
 		}
+		case EKzUIStandardSetting::UILevel:
+		{
+			for (const FKzUILevel& Level : UKzUIInputSettings::Get()->UILevels)
+			{
+				Options.Add(Level.DisplayName.IsEmpty() ? FText::FromName(Level.Tag.GetTagName()) : Level.DisplayName);
+			}
+			break;
+		}
 		default:
 			break;
 	}
@@ -242,6 +265,8 @@ int32 UKzSettingsLibrary::GetSettingIndex(EKzUIStandardSetting Setting, EKzUIQua
 			}
 			return INDEX_NONE;
 		}
+		case EKzUIStandardSetting::UILevel:
+			return UKzUIInputSettings::Get()->FindUILevel(GetUILevel());
 		default:
 			return INDEX_NONE;
 	}
@@ -284,6 +309,15 @@ void UKzSettingsLibrary::SetSettingIndex(EKzUIStandardSetting Setting, int32 Ind
 				bLanguagePending = true;
 			}
 			break;
+		}
+		case EKzUIStandardSetting::UILevel:
+		{
+			const TArray<FKzUILevel>& Levels = UKzUIInputSettings::Get()->UILevels;
+			if (Levels.IsValidIndex(Index))
+			{
+				SetUILevel(Levels[Index].Tag, bApply);
+			}
+			return;
 		}
 		default:
 			return;
@@ -354,6 +388,11 @@ void UKzSettingsLibrary::ApplySettings()
 		GConfig->SetFloat(SavedSection, GammaKey, GEngine->DisplayGamma, GGameUserSettingsIni);
 		bGammaPending = false;
 	}
+	if (bUILevelPending)
+	{
+		GConfig->SetString(SavedSection, UILevelKey, *GetPickedUILevel().ToString(), GGameUserSettingsIni);
+		bUILevelPending = false;
+	}
 	for (const FName Channel : PendingVolumes)
 	{
 		GConfig->SetFloat(SavedSection, *GetVolumeKey(Channel), GetVolumeRef(Channel), GGameUserSettingsIni);
@@ -419,6 +458,39 @@ void UKzSettingsLibrary::ApplyVolumes(const UObject* WorldContextObject)
 	{
 		UGameplayStatics::PushSoundMixModifier(WorldContextObject, Mix);
 	}
+}
+
+FGameplayTag UKzSettingsLibrary::GetUILevel()
+{
+	const UKzUIInputSettings* Settings = UKzUIInputSettings::Get();
+	for (const FGameplayTag Level : { GetPickedUILevel(), Settings->DefaultUILevel })
+	{
+		// A saved level the project no longer has falls back like no pick
+		if (Settings->FindUILevel(Level) != INDEX_NONE)
+		{
+			return Level;
+		}
+	}
+	return Settings->UILevels.IsEmpty() ? FGameplayTag() : Settings->UILevels.Last().Tag;
+}
+
+void UKzSettingsLibrary::SetUILevel(FGameplayTag Level, bool bApply)
+{
+	if (UKzUIInputSettings::Get()->FindUILevel(Level) == INDEX_NONE)
+	{
+		return;
+	}
+
+	GetPickedUILevel() = Level;
+	bUILevelPending = true;
+	NotifyChanged(bApply);
+}
+
+bool UKzSettingsLibrary::IsUILevelShown(FGameplayTag Level)
+{
+	const UKzUIInputSettings* Settings = UKzUIInputSettings::Get();
+	const int32 Index = Settings->FindUILevel(Level);
+	return Index == INDEX_NONE || Settings->FindUILevel(GetUILevel()) >= Index;
 }
 
 bool UKzSettingsLibrary::IsVideoModeUnconfirmed()

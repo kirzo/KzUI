@@ -124,7 +124,7 @@ public:
 	UPROPERTY(Category = "KzUI|Spinner", EditAnywhere)
 	bool bWrap = false;
 
-	/** Index-shaped engine setting to auto-populate from and apply to (Resolution, WindowMode, Quality, FrameRateLimit, Language, or VSync and HDR as two options). */
+	/** Index-shaped setting to auto-populate from and apply to (Resolution, WindowMode, Quality, FrameRateLimit, Language, UI Level, or VSync and HDR as two options). */
 	UPROPERTY(Category = "KzUI|Spinner", EditAnywhere)
 	EKzUIStandardSetting Setting = EKzUIStandardSetting::None;
 

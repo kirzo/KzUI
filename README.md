@@ -43,6 +43,7 @@
   - [14. Local Multiplayer](#14-local-multiplayer)
   - [15. Layers and the HUD](#15-layers-and-the-hud)
   - [16. Placing Widgets per Camera](#16-placing-widgets-per-camera)
+  - [17. UI Levels](#17-ui-levels)
 - [Notes and Caveats](#notes-and-caveats)
 - [Asset Naming](#asset-naming)
 - [Repository Layout](#repository-layout)
@@ -103,6 +104,7 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 - **`UKzImage` / `UKzInputIcon` / `UKzUIFlipbook`**: image with per-state looks, soft-texture streaming helpers, flipbook playback synced to a global clock, dynamic material parameter access; the input icon resolves itself from the icon theme and refreshes on device changes.
 - **`UKzProgressBar`**: progress bar with per-state looks, so a slider row's bar reacts with its texts.
 - **`UKzPlacementBox` / `UKzScreenPlacementComponent`**: a box that moves its content to where the player's current camera says, by tag, so a menu can sit somewhere else in each shot of a cinematic.
+- **`UKzUILevelBox`**: a box that shows its content only from a UI level on, the one the player picks in the settings among the levels the project lists (None, Minimal, Full...).
 
 ### Themes and styles
 
@@ -113,7 +115,7 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 
 ### Kits
 
-- **Settings**: `UKzSpinner`, `UKzSlider`, `UKzToggle` option rows (look-free, `BindWidgetOptional` parts) with per-row snapshot/revert, deferred-apply mode, and **auto-binding to engine settings** (resolution, window mode, quality presets and individual scalability groups, VSync, resolution scale) through `UKzSettingsLibrary`.
+- **Settings**: `UKzSpinner`, `UKzSlider`, `UKzToggle` option rows (look-free, `BindWidgetOptional` parts) with per-row snapshot/revert, deferred-apply mode, and **auto-binding to engine settings** (resolution, window mode, quality presets and individual scalability groups, VSync, resolution scale, UI level) through `UKzSettingsLibrary`.
 - **Splash**: `UKzSplashWidget` plays `UKzSplashPage` containers (any content, per-page timing/sound/skippability) as a fade sequence, swallowing all input while alive; any button on any device skips.
 - **Prompts**: `UKzPromptWidget` confirm/cancel modal with smart Back handling, spawned in one call with `ShowPrompt` using the project-settings prompt class.
 - **HUD and layers**: `AKzHUD` puts widgets on screen layers named by gameplay tags and ordered in the settings, creates the game's widgets when each map starts, hides layers and pauses the game, both counted by source.
@@ -364,6 +366,7 @@ Rows are hover-only options (`CanBeSelected` = false): Accept never "selects" th
 | `Quality`          | Spinner  | `QualitySetting` picks Overall or one scalability group (Shadows, Textures...). Mixed levels display as `CustomText` until the first step. |
 | `VSync`            | Toggle or 2-option Spinner. |                                           |
 | `ResolutionScale`  | Slider   |                                                              |
+| `UILevel`          | Spinner  | The project's UI Levels, see [17](#17-ui-levels).            |
 
 Custom settings (volumes, gameplay flags): leave `Setting = None` and wire `On Value Changed` to your systems; persistence is yours.
 
@@ -441,6 +444,19 @@ Size Box (Min Aspect Ratio 1.6, Max Aspect Ratio 1.7778)
 The frame matches what each camera shows as long as the cameras render the same range: with **Constrain Aspect Ratio** on at 16:9, a 16:10 screen shows the shot between bars, while the frame takes the whole 16:10, so placements shift slightly in height there.
 
 To frame it without playing, pilot the camera or preview the sequence through its Camera Cuts: the editor viewport draws each entry as a cross on its Position and a rectangle of its editor-only **Preview Size** (pixels of a 1080p screen) placed by its Alignment, with its tag. The preview is measured against the camera's image, which is the frame of the Size Box layout above.
+
+### 17. UI Levels
+
+Players choose how much UI they see, in steps the project defines: None, Minimal and Full, or any other list.
+
+1. Add gameplay tags under `UI.Level` for each level, such as `UI.Level.None`, `UI.Level.Minimal` and `UI.Level.Full`.
+2. In **Project Settings → KzUI → UI Levels**, list them in **UI Levels** from the least UI to the most, each with the **Display Name** the settings show, and pick the **Default UI Level** a new player starts at. Each level shows what the ones before it show.
+3. In the settings screen, a spinner row with **Setting** `UI Level` lists the levels, applies and saves the player's pick.
+4. In the HUD, wrap each element in a **Kz UI Level Box** (Palette → Kz UI) and set its **Level** to the first level it shows at. A health bar at `UI.Level.Minimal` shows at Minimal and Full; a combo counter at `UI.Level.Full` only at Full. Below its level the content collapses.
+
+The box adds to whatever else hides the element: its own Visibility and the HUD's hidden layers still apply. A box with no Level, or one outside the list, always shows, and so does every box while the list is empty. The designer always shows the content.
+
+Anything that is not a widget asks **Is UI Level Shown** with the level it belongs to; **Get UI Level** and **Set UI Level** read and change the pick. The pick is saved per machine, in the GameUserSettings ini, and takes effect as it changes.
 
 ---
 

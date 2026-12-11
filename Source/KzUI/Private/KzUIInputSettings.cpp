@@ -13,6 +13,7 @@ namespace Kz::Tags::UI
 	UE_DEFINE_GAMEPLAY_TAG(HUDLayer, "UI.Layer.HUD");
 	UE_DEFINE_GAMEPLAY_TAG(MenuLayer, "UI.Layer.Menu");
 	UE_DEFINE_GAMEPLAY_TAG(Placement, "UI.Placement");
+	UE_DEFINE_GAMEPLAY_TAG(Level, "UI.Level");
 }
 
 /** Keys and triggers a project starts with, also used to fill entries missing from an older saved config. */
@@ -153,6 +154,11 @@ const FKzUILayer& UKzUIInputSettings::GetLayer(FGameplayTag Layer) const
 	return None;
 }
 
+int32 UKzUIInputSettings::FindUILevel(FGameplayTag Level) const
+{
+	return Level.IsValid() ? UILevels.IndexOfByPredicate([Level](const FKzUILevel& Entry) { return Entry.Tag == Level; }) : INDEX_NONE;
+}
+
 void UKzUIInputSettings::PostReloadConfig(FProperty* PropertyThatWasLoaded)
 {
 	Super::PostReloadConfig(PropertyThatWasLoaded);
@@ -239,6 +245,11 @@ EDataValidationResult UKzUIInputSettings::IsDataValid(FDataValidationContext& Co
 		{
 			Context.AddWarning(FText::Format(LOCTEXT("VolumeWithoutTarget", "Volume channel {0} has no Target and there is no Volume Applier: its value is saved but changes nothing."), FText::FromName(Pair.Key)));
 		}
+	}
+
+	if (!UILevels.IsEmpty() && FindUILevel(DefaultUILevel) == INDEX_NONE)
+	{
+		Context.AddWarning(FText::Format(LOCTEXT("DefaultUILevelNotListed", "Default UI Level is not one of the UI Levels: players start at the last one, {0}."), FText::FromName(UILevels.Last().Tag.GetTagName())));
 	}
 	return Result;
 }

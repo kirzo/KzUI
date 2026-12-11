@@ -17,6 +17,9 @@ namespace Kz::Tags::UI
 
 	/** Root of the screen placements a view target gives Kz Placement Boxes. A project adds its own under it. */
 	KZUI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Placement);
+
+	/** Root of the UI levels in the settings' UI Levels. A project adds its own under it. */
+	KZUI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Level);
 }
 
 UENUM(BlueprintType, meta = (Bitflags))

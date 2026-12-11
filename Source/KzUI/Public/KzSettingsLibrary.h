@@ -2,15 +2,16 @@
 
 #pragma once
 
+#include "GameplayTagContainer.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "Scalability.h"
 #include "KzSettingsLibrary.generated.h"
 
 /**
- * Engine settings the option widgets can bind to directly. Resolution, WindowMode, Quality, FrameRateLimit and Language are
+ * Settings the option widgets can bind to directly. Resolution, WindowMode, Quality, FrameRateLimit, Language and UILevel are
  * index-shaped (spinner), VSync and HDR are bool-shaped (toggle, or a two-option spinner), ResolutionScale, Gamma and Volume are
- * value-shaped (slider; Volume needs the slider's channel, see GetVolume). Language, Gamma and Volume take effect as they change
- * and are saved by ApplySettings, with the rest.
+ * value-shaped (slider; Volume needs the slider's channel, see GetVolume). Language, Gamma, Volume and UILevel take effect as they
+ * change and are saved by ApplySettings, with the rest.
  */
 UENUM(BlueprintType)
 enum class EKzUIStandardSetting : uint8
@@ -25,7 +26,9 @@ enum class EKzUIStandardSetting : uint8
 	HDR,
 	Language,
 	Gamma,
-	Volume
+	Volume,
+	/** The UI Levels of the KzUI project settings. */
+	UILevel UMETA(DisplayName = "UI Level")
 };
 
 /** Scalability group a Quality setting drives. */
@@ -121,6 +124,18 @@ public:
 	/** Applies every channel's volume and pushes VolumeSoundMix. The module calls it whenever a game instance starts, after its first world loads. */
 	UFUNCTION(Category = "KzUI|Settings", BlueprintCallable, meta = (WorldContext = "WorldContextObject"))
 	static void ApplyVolumes(const UObject* WorldContextObject);
+
+	/** The player's UI level: the one they picked, or the project's default. None while the project has no UI Levels. */
+	UFUNCTION(Category = "KzUI|Settings", BlueprintPure)
+	static FGameplayTag GetUILevel();
+
+	/** Takes effect right away; ApplySettings saves it with the rest. A level outside the project's UI Levels is ignored. */
+	UFUNCTION(Category = "KzUI|Settings", BlueprintCallable)
+	static void SetUILevel(UPARAM(meta = (Categories = "UI.Level")) FGameplayTag Level, bool bApply = true);
+
+	/** Whether UI shown from Level on shows at the player's UI level. Always for a level outside the project's UI Levels, and while there are none. */
+	UFUNCTION(Category = "KzUI|Settings", BlueprintPure)
+	static bool IsUILevelShown(UPARAM(meta = (Categories = "UI.Level")) FGameplayTag Level);
 
 	/** Whether the resolution or window mode in use is not the last one the player confirmed. */
 	UFUNCTION(Category = "KzUI|Settings", BlueprintPure)
