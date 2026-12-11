@@ -53,7 +53,7 @@ FKzUIEditorStyle::FKzUIEditorStyle()
 	const TCHAR* Widgets[] = {
 		TEXT("KzImage"), TEXT("KzInputIcon"), TEXT("KzProgressBar"), TEXT("KzTextBlock"), TEXT("KzWidgetSwitcher"), TEXT("KzSwitcherPage"), TEXT("KzSplashPage"),
 		TEXT("KzUserWidget"), TEXT("KzNavigableWidget"), TEXT("KzOptionWidget"), TEXT("KzSpinner"), TEXT("KzSlider"), TEXT("KzToggle"), TEXT("KzPromptWidget"), TEXT("KzSplashWidget"),
-		TEXT("KzPlacementBox")
+		TEXT("KzPlacementBox"), TEXT("KzUILevelBox")
 	};
 	for (const TCHAR* Widget : Widgets)
 	{
