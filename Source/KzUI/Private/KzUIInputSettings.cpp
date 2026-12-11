@@ -188,7 +188,7 @@ void UKzUIInputSettings::PostEditChangeProperty(FPropertyChangedEvent& PropertyC
 				Log.Message(Issue.Severity, Issue.Message);
 			}
 		}
-		Log.Notify(LOCTEXT("InputMapIssues", "The KzUI input map has issues"));
+		Log.Notify(LOCTEXT("SettingsIssues", "The KzUI settings have issues"));
 	}
 }
 
@@ -247,9 +247,10 @@ EDataValidationResult UKzUIInputSettings::IsDataValid(FDataValidationContext& Co
 		}
 	}
 
-	if (!UILevels.IsEmpty() && FindUILevel(DefaultUILevel) == INDEX_NONE)
+	// Empty, as while the list is being filled, is the fallback to the last level
+	if (DefaultUILevel.IsValid() && FindUILevel(DefaultUILevel) == INDEX_NONE)
 	{
-		Context.AddWarning(FText::Format(LOCTEXT("DefaultUILevelNotListed", "Default UI Level is not one of the UI Levels: players start at the last one, {0}."), FText::FromName(UILevels.Last().Tag.GetTagName())));
+		Context.AddWarning(FText::Format(LOCTEXT("DefaultUILevelNotListed", "Default UI Level {0} is not one of the UI Levels: players start at the last one."), FText::FromName(DefaultUILevel.GetTagName())));
 	}
 	return Result;
 }
