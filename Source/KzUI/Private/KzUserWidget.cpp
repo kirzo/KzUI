@@ -22,7 +22,7 @@ static int32 GetViewportZOrder(const UUserWidget* Widget)
 	{
 		if (Current->IsInViewport())
 		{
-			const UGameViewportSubsystem* Subsystem = UGameViewportSubsystem::Get(Current->GetWorld());
+			const UGameViewportSubsystem* Subsystem = UGameViewportSubsystem::Get();
 			return Subsystem ? Subsystem->GetWidgetSlot(Current).ZOrder : 0;
 		}
 	}

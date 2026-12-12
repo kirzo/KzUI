@@ -21,6 +21,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericApplicationMessageHandler.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
+#include "GenericPlatform/InputDeviceRegistry.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProperties.h"
 #include "Framework/Application/SlateApplication.h"
@@ -164,9 +165,9 @@ void UKzUIInputSubsystem::HandleInputDeviceConnectionChange(EInputDeviceConnecti
 	{
 		ConnectedPads.Remove(InputDeviceId);
 	}
-	else if (const FInputDeviceScope* Scope = FInputDeviceScope::GetCurrent(); Scope && !Scope->HardwareDeviceIdentifier.IsEmpty())
+	else if (const TOptional<FInputDeviceDescriptor> Descriptor = FInputDeviceRegistry::FindDescriptor(InputDeviceId); Descriptor && !Descriptor->HardwareDeviceIdentifier.IsNone())
 	{
-		const EKzUIInputDevice* Mapped = UKzUIInputSettings::Get()->DeviceMappings.Find(FName(*Scope->HardwareDeviceIdentifier));
+		const EKzUIInputDevice* Mapped = UKzUIInputSettings::Get()->DeviceMappings.Find(Descriptor->HardwareDeviceIdentifier);
 		ConnectedPads.Add(InputDeviceId, Mapped ? *Mapped : GetPlatformGamepadDevice());
 	}
 

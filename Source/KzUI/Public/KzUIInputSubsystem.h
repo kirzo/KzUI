@@ -87,7 +87,7 @@ public:
 	/** Pad family native to the running platform: the fallback for unmapped pads and the gamepad device before any pad is used. */
 	static EKzUIInputDevice GetPlatformGamepadDevice();
 
-	/** Records the family of pads whose backend announces the connection inside their device scope, so a player starts on their own pad's prompts, and tells every player whether they still have a pad. Bound by the module. */
+	/** Records the family of pads whose backend registers their hardware before announcing the connection, so a player starts on their own pad's prompts, and tells every player whether they still have a pad. Bound by the module. */
 	static void HandleInputDeviceConnectionChange(EInputDeviceConnectionState NewConnectionState, FPlatformUserId PlatformUserId, FInputDeviceId InputDeviceId);
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;

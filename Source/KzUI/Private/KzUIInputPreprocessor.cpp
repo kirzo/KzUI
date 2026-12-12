@@ -7,6 +7,7 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "GenericPlatform/GenericApplicationMessageHandler.h"
+#include "GenericPlatform/InputDeviceRegistry.h"
 #include "InputCoreTypes.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -74,10 +75,10 @@ void FKzUIInputPreprocessor::Tick(const float DeltaTime, FSlateApplication& Slat
 
 bool FKzUIInputPreprocessor::HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent)
 {
-	// Injected keys carry no device of their own: the analog event that produced them already tracked it
+	// Injected keys go untracked: the analog event that produced them already tracked its device
 	if (!bInjecting)
 	{
-		TrackDevice(InKeyEvent.GetUserIndex(), InKeyEvent.GetKey());
+		TrackDevice(InKeyEvent, InKeyEvent.GetKey());
 		return !UKzUIInputSubsystem::IsConsoleActive() && IsStickDirectionKey(InKeyEvent.GetKey());
 	}
 	return false;
@@ -92,7 +93,7 @@ bool FKzUIInputPreprocessor::HandleMouseButtonDownEvent(FSlateApplication& Slate
 {
 	if (UKzUIInputSettings::Get()->bSupportsMouse)
 	{
-		TrackDevice(MouseEvent.GetUserIndex(), MouseEvent.GetEffectingButton());
+		TrackDevice(MouseEvent, MouseEvent.GetEffectingButton());
 	}
 	return false;
 }
@@ -102,7 +103,7 @@ bool FKzUIInputPreprocessor::HandleMouseMoveEvent(FSlateApplication& SlateApp, c
 	// Slate keeps its synthetic moves away from preprocessors, so this is a real mouse moving
 	if (UKzUIInputSettings::Get()->bSupportsMouse && !MouseEvent.GetCursorDelta().IsNearlyZero())
 	{
-		TrackDevice(MouseEvent.GetUserIndex(), EKeys::MouseX);
+		TrackDevice(MouseEvent, EKeys::MouseX);
 	}
 	return false;
 }
@@ -145,8 +146,8 @@ bool FKzUIInputPreprocessor::HandleAnalogInputEvent(FSlateApplication& SlateApp,
 		}
 		if (NewKey.IsValid())
 		{
-			// Tracked here and not on the injected key, which is dispatched outside the device scope
-			TrackDevice(InAnalogInputEvent.GetUserIndex(), InAnalogInputEvent.GetKey());
+			// Tracked here and not on the injected key, which HandleKeyDownEvent lets through untracked
+			TrackDevice(InAnalogInputEvent, InAnalogInputEvent.GetKey());
 			State.NextRepeatTime = SlateApp.GetCurrentTime() + GetButtonRepeatDelays().Initial;
 			State.DeviceId = InAnalogInputEvent.GetInputDeviceId();
 			InjectKeyEvent(SlateApp, NewKey, InAnalogInputEvent.GetUserIndex(), State.DeviceId, true, false);
@@ -182,18 +183,15 @@ bool FKzUIInputPreprocessor::TryGetDeviceForSlateUser(int32 UserIndex, EKzUIInpu
 	return false;
 }
 
-void FKzUIInputPreprocessor::TrackDevice(int32 UserIndex, const FKey& Key)
+void FKzUIInputPreprocessor::TrackDevice(const FInputEvent& InEvent, const FKey& Key)
 {
+	const int32 UserIndex = InEvent.GetUserIndex();
 	EKzUIInputDevice Device = EKzUIInputDevice::Keyboard;
 	if (Key.IsGamepadKey())
 	{
-		// Read while the backend is still dispatching the event: device ids are recycled between
-		// physical devices, so resolving one afterwards can name the wrong hardware
-		FName DeviceName;
-		if (const FInputDeviceScope* Scope = FInputDeviceScope::GetCurrent())
-		{
-			DeviceName = FName(*Scope->HardwareDeviceIdentifier);
-		}
+		// The backend registered the hardware behind the event's device when it connected
+		const TOptional<FInputDeviceDescriptor> Descriptor = FInputDeviceRegistry::FindDescriptor(InEvent.GetInputDeviceId());
+		const FName DeviceName = Descriptor ? Descriptor->HardwareDeviceIdentifier : NAME_None;
 
 		const EKzUIInputDevice* Mapped = UKzUIInputSettings::Get()->DeviceMappings.Find(DeviceName);
 		Device = Mapped ? *Mapped : UKzUIInputSubsystem::GetPlatformGamepadDevice();

@@ -6,6 +6,8 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "KzUITypes.h"
 
+struct FInputEvent;
+
 /**
  * App-wide input plumbing for KzUI, with two jobs.
  *
@@ -54,7 +56,7 @@ private:
 	/** Reentrancy guard: lets our own injected key events pass through HandleKeyDown/UpEvent. */
 	bool bInjecting = false;
 
-	void TrackDevice(int32 UserIndex, const FKey& Key);
+	void TrackDevice(const FInputEvent& InEvent, const FKey& Key);
 
 	void InjectKeyEvent(FSlateApplication& SlateApp, const FKey& Key, int32 UserIndex, FInputDeviceId DeviceId, bool bPress, bool bRepeat);
 };

@@ -23,7 +23,7 @@ public:
 		// The editor keeps its own gamma: a game session's saved one only applies to the game
 		if (!GIsEditor)
 		{
-			FCoreDelegates::OnPostEngineInit.AddStatic(&UKzSettingsLibrary::ApplySavedGamma);
+			FCoreDelegates::GetOnPostEngineInit().AddStatic(&UKzSettingsLibrary::ApplySavedGamma);
 		}
 
 		// Volumes need a world with its audio device, which a game instance has once its first world loads (PIE too)
