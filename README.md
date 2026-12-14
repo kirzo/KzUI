@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Unreal%20Engine-5.x-blue?logo=unrealengine" alt="Unreal Engine 5.x" />
+  <img src="https://img.shields.io/badge/Unreal%20Engine-5.7-blue?logo=unrealengine" alt="Unreal Engine 5.7" />
   <img src="https://img.shields.io/badge/language-C%2B%2B20-00599C?logo=c%2B%2B" alt="C++20" />
   <img src="https://img.shields.io/badge/Blueprint-ready-orange" alt="Blueprint ready" />
   <img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" />
@@ -129,8 +129,8 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 
 ## Requirements
 
-- **Unreal Engine 5.x** with a C++-enabled project.
-- **[KzLib](https://github.com/kirzo/KzLib)**: KzUI depends on the KzLib plugin (editor infrastructure).
+- **Unreal Engine 5.7** with a C++-enabled project. The `main` branch is for 5.9.
+- No other plugins: KzUI only depends on engine modules.
 
 ---
 
@@ -138,7 +138,6 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 
 ```bash
 cd <YourProject>/Plugins
-git clone https://github.com/kirzo/KzLib.git
 git clone https://github.com/kirzo/KzUI.git
 ```
 
@@ -529,7 +528,7 @@ KzUI/
 
 ## Related Projects
 
-- **[KzLib](https://github.com/kirzo/KzLib)**: the utility library KzUI builds on.
+- **[KzLib](https://github.com/kirzo/KzLib)**: utility library from the same family. Its assets share the *KzLib* category of the Content Browser with KzUI's, but KzUI does not need it.
 - **[ScriptableFramework](https://github.com/kirzo/ScriptableFramework)**: data-driven gameplay framework from the same family.
 
 ---
