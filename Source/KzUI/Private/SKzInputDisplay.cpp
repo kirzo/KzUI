@@ -133,7 +133,7 @@ namespace
 	FLinearColor InkColor(bool bOn) { return bOn ? OnTextColor : TextColor; }
 
 	/** Shapes drawn as lines, since no font is sure to have them. */
-	enum class EGlyph : uint8 { None, Triangle, Square, Circle, Cross, Arrow, Minus, Plus };
+	enum class EGlyph : uint8 { None, Triangle, Square, Circle, Cross, Arrow, SolidArrow, Minus, Plus };
 
 	/** A piece of a label: text, or a glyph. */
 	struct FToken
@@ -290,6 +290,133 @@ namespace
 	{
 		static const FPadShape Shape = BuildPadShape();
 		return Shape;
+	}
+
+	/** A closed convex outline drawn Thickness wide and round on the outside, like a stroke with round joins: its triangles and both its edges. */
+	struct FStroke
+	{
+		TArray<FVector2f> Triangles;
+		TArray<FVector2f> Outer;
+		TArray<FVector2f> Inner;
+	};
+
+	FStroke StrokeConvex(TArray<FVector2f> Points, float Thickness)
+	{
+		FStroke Stroke;
+
+		// Points that meet would leave an edge without a direction
+		for (int32 Index = Points.Num() - 1; Index > 0; --Index)
+		{
+			if (Points[Index].Equals(Points[Index - 1], 1e-4f))
+			{
+				Points.RemoveAt(Index);
+			}
+		}
+		if (Points.Num() > 1 && Points.Last().Equals(Points[0], 1e-4f))
+		{
+			Points.Pop();
+		}
+		const int32 Num = Points.Num();
+		if (Num < 3)
+		{
+			return Stroke;
+		}
+
+		FVector2f Centroid = FVector2f::ZeroVector;
+		for (const FVector2f& Point : Points)
+		{
+			Centroid += Point / float(Num);
+		}
+
+		// Outward, for the edge from each point to the next
+		TArray<FVector2f> Normals;
+		for (int32 Index = 0; Index < Num; ++Index)
+		{
+			const FVector2f& A = Points[Index];
+			const FVector2f& B = Points[(Index + 1) % Num];
+			FVector2f Normal = FVector2f(B.Y - A.Y, A.X - B.X).GetSafeNormal();
+			if (FVector2f::DotProduct(Normal, (A + B) / 2.f - Centroid) < 0.f)
+			{
+				Normal = -Normal;
+			}
+			Normals.Add(Normal);
+		}
+
+		// Sharp inside, an arc around each point outside
+		const float Half = Thickness / 2.f;
+		TArray<int32> ArcStarts;
+		for (int32 Index = 0; Index < Num; ++Index)
+		{
+			const FVector2f& In = Normals[(Index + Num - 1) % Num];
+			const FVector2f& Out = Normals[Index];
+			Stroke.Inner.Add(Points[Index] - (In + Out) * Half / (1.f + FVector2f::DotProduct(In, Out)));
+
+			const float From = FMath::Atan2(In.Y, In.X);
+			const float Turn = FMath::FindDeltaAngleRadians(From, FMath::Atan2(Out.Y, Out.X));
+			const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FMath::Abs(Turn) / FMath::DegreesToRadians(15.f)));
+			ArcStarts.Add(Stroke.Outer.Num());
+			for (int32 Step = 0; Step <= Steps; ++Step)
+			{
+				const float Angle = From + Turn * Step / Steps;
+				Stroke.Outer.Add(Points[Index] + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Half);
+			}
+		}
+
+		for (int32 Index = 0; Index < Num; ++Index)
+		{
+			const int32 Next = (Index + 1) % Num;
+			const int32 Last = (Next == 0 ? Stroke.Outer.Num() : ArcStarts[Next]) - 1;
+			for (int32 Arc = ArcStarts[Index]; Arc < Last; ++Arc)
+			{
+				Stroke.Triangles.Append({ Stroke.Inner[Index], Stroke.Outer[Arc], Stroke.Outer[Arc + 1] });
+			}
+			const FVector2f NextStart = Stroke.Outer[ArcStarts[Next]];
+			Stroke.Triangles.Append({ Stroke.Inner[Index], Stroke.Outer[Last], NextStart });
+			Stroke.Triangles.Append({ Stroke.Inner[Index], NextStart, Stroke.Inner[Next] });
+		}
+
+		const FVector2f OuterStart = Stroke.Outer[0];
+		const FVector2f InnerStart = Stroke.Inner[0];
+		Stroke.Outer.Add(OuterStart);
+		Stroke.Inner.Add(InnerStart);
+		return Stroke;
+	}
+
+	/** A square with round corners, as an outline; a radius of half its size makes a circle. */
+	TArray<FVector2f> RoundedSquare(const FVector2f& Center, float HalfSize, float Radius)
+	{
+		const float Inset = HalfSize - Radius;
+		const FVector2f Corners[4] = { { Inset, Inset }, { -Inset, Inset }, { -Inset, -Inset }, { Inset, -Inset } };
+		TArray<FVector2f> Points;
+		for (int32 Corner = 0; Corner < 4; ++Corner)
+		{
+			for (int32 Step = 0; Step <= 8; ++Step)
+			{
+				const float Angle = UE_HALF_PI * (Corner + Step / 8.f);
+				Points.Add(Center + Corners[Corner] + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Radius);
+			}
+		}
+		return Points;
+	}
+
+	/** Four arms out from the middle, Thickness wide with round ends, as one outline: a cross or a plus. */
+	TArray<FVector2D> Arms(const FVector2f& Center, float FirstDegrees, float Length, float Thickness)
+	{
+		const float Half = Thickness / 2.f;
+		TArray<FVector2D> Outline;
+		for (int32 Arm = 0; Arm < 4; ++Arm)
+		{
+			const float Angle = FMath::DegreesToRadians(FirstDegrees + 90.f * Arm);
+			const FVector2f Direction(FMath::Cos(Angle), FMath::Sin(Angle));
+			const FVector2f NextDirection(-Direction.Y, Direction.X);
+			for (int32 Step = 0; Step <= 8; ++Step)
+			{
+				const float CapAngle = Angle - UE_HALF_PI + UE_PI * Step / 8.f;
+				Outline.Add(FVector2D(Center + Direction * Length + FVector2f(FMath::Cos(CapAngle), FMath::Sin(CapAngle)) * Half));
+			}
+			Outline.Add(FVector2D(Center + (Direction + NextDirection) * Half));
+		}
+		return Outline;
 	}
 
 	/** A key of the keyboard view: position and width in keys, from the top left of a US layout. */
@@ -512,6 +639,22 @@ struct FKzInputDisplayPainter
 		FSlateDrawElement::MakeCustomVerts(Elements, LayerId + Layer, Handle, Vertices, Indices, nullptr, 0, 0);
 	}
 
+	/** A filled polygon, its edge antialiased. */
+	void Polygon(int32 Layer, const TArray<FVector2D>& Points, const FLinearColor& Color) const
+	{
+		Fill(Layer, Triangulate(Points), Color);
+		Lines(Layer, ToFloat(Points, true), Color, Pixel());
+	}
+
+	/** A closed convex outline drawn Thickness wide, round on the outside. */
+	void Stroke(int32 Layer, const TArray<FVector2f>& Points, float Thickness, const FLinearColor& Color) const
+	{
+		FStroke Shape = StrokeConvex(Points, Thickness);
+		Fill(Layer, Shape.Triangles, Color);
+		Lines(Layer, MoveTemp(Shape.Outer), Color, Pixel());
+		Lines(Layer, MoveTemp(Shape.Inner), Color, Pixel());
+	}
+
 	void Text(int32 Layer, const FString& String, const FVector2f& Center, float Size, const FLinearColor& Color) const
 	{
 		const FVector2f Extent = MeasureText(String, Size);
@@ -525,42 +668,40 @@ struct FKzInputDisplayPainter
 		switch (Kind)
 		{
 		case EGlyph::Triangle:
-			Lines(Layer, { C + FVector2f(0.f, -H * 1.1f), C + FVector2f(H, H * 0.75f), C + FVector2f(-H, H * 0.75f), C + FVector2f(0.f, -H * 1.1f) }, Color, Thickness);
+			Stroke(Layer, { C + FVector2f(0.f, -H * 1.125f), C + FVector2f(H, H * 0.75f), C + FVector2f(-H, H * 0.75f) }, Thickness, Color);
 			break;
 		case EGlyph::Square:
-			Lines(Layer, { C + FVector2f(-H, -H), C + FVector2f(H, -H), C + FVector2f(H, H), C + FVector2f(-H, H), C + FVector2f(-H, -H) }, Color, Thickness);
+			Stroke(Layer, RoundedSquare(C, H * 0.875f, H * 0.3125f), Thickness, Color);
 			break;
 		case EGlyph::Circle:
-		{
-			TArray<FVector2f> Points;
-			for (int32 Step = 0; Step <= 20; ++Step)
-			{
-				const float Angle = Step * UE_TWO_PI / 20.f;
-				Points.Add(C + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * H * 1.05f);
-			}
-			Lines(Layer, MoveTemp(Points), Color, Thickness);
+			Stroke(Layer, RoundedSquare(C, H, H), Thickness, Color);
 			break;
-		}
 		case EGlyph::Cross:
-			Lines(Layer, { C + FVector2f(-H, -H), C + FVector2f(H, H) }, Color, Thickness);
-			Lines(Layer, { C + FVector2f(H, -H), C + FVector2f(-H, H) }, Color, Thickness);
+			Polygon(Layer, Arms(C, 45.f, H * 1.237f, Thickness), Color);
 			break;
 		case EGlyph::Arrow:
+		case EGlyph::SolidArrow:
 		{
 			const float Angle = Dir * UE_HALF_PI / 2.f;
 			const FVector2f Forward(FMath::Cos(Angle), -FMath::Sin(Angle));
 			const FVector2f Side(-Forward.Y, Forward.X);
-			const FVector2f Tip = C + Forward * H * 1.2f;
-			Lines(Layer, { C - Forward * H * 1.2f, Tip }, Color, Thickness);
-			Lines(Layer, { Tip - Forward * H * 0.8f + Side * H * 0.7f, Tip, Tip - Forward * H * 0.8f - Side * H * 0.7f }, Color, Thickness);
+			const auto At = [&C, &Forward, &Side, H](float Along, float Across) { return FVector2D(C + (Forward * Along + Side * Across) * H); };
+			if (Kind == EGlyph::Arrow)
+			{
+				Polygon(Layer, { At(1.1f, 0.f), At(-1.1f, 1.3f), At(-1.1f, -1.3f) }, Color);
+			}
+			else
+			{
+				// Head and shaft as one shape
+				Polygon(Layer, { At(1.2f, 0.f), At(0.15f, 1.05f), At(0.15f, 0.375f), At(-1.2f, 0.375f), At(-1.2f, -0.375f), At(0.15f, -0.375f), At(0.15f, -1.05f) }, Color);
+			}
 			break;
 		}
 		case EGlyph::Plus:
-			Lines(Layer, { C + FVector2f(0.f, -H), C + FVector2f(0.f, H) }, Color, Thickness);
-			Lines(Layer, { C + FVector2f(-H, 0.f), C + FVector2f(H, 0.f) }, Color, Thickness);
+			Polygon(Layer, Arms(C, 0.f, H, Thickness), Color);
 			break;
 		case EGlyph::Minus:
-			Lines(Layer, { C + FVector2f(-H, 0.f), C + FVector2f(H, 0.f) }, Color, Thickness);
+			Box(Layer, C, FVector2f(H * 2.f + Thickness, Thickness), Thickness / 2.f, Color);
 			break;
 		default:
 			break;
@@ -947,26 +1088,60 @@ void SKzInputDisplay::PaintKeyboard(const FKzInputDisplayPainter& P) const
 	// The mouse is there whenever the game binds it, even if menus ignore it
 	const auto IsMouse = [](const FKey& Key) { return Key.IsMouseButton(); };
 	const bool bMouse = Algo::AnyOf(BoundKeys, IsMouse) || Algo::AnyOf(Held, IsMouse);
-	const FVector2f MouseSize(46.f, 69.f);
+
+	// Cropped to the part of the keyboard they span
+	TArray<const FKeyCap*> Caps;
+	FBox2f Bounds(ForceInit);
+	for (const FKeyCap& Cap : GetKeyboardLayout())
+	{
+		if (BoundKeys.Contains(Cap.Key) || Held.Contains(Cap.Key))
+		{
+			Caps.Add(&Cap);
+			Bounds += FVector2f(Cap.X, Cap.Y);
+			Bounds += FVector2f(Cap.X + Cap.W, Cap.Y + 1.f);
+		}
+	}
+
+	// The mouse is as tall as the keyboard, and both are centred together
 	constexpr float Margin = 4.f;
-	const FVector2f AreaMin(BoxX0 + Margin, BoxY0 + Margin);
-	const FVector2f AreaMax(BoxX0 + BoxW - Margin - (bMouse ? MouseSize.X + 8.f : 0.f), BoxY0 + BoxH - Margin);
+	constexpr float MouseGap = 8.f;
+	constexpr float MouseAspect = 46.f / 69.f;
+	constexpr float MouseHeightAlone = 69.f;
+	const FVector2f Area(BoxW - Margin * 2.f, BoxH - Margin * 2.f);
+	const FVector2f BoxCenter(BoxX0 + BoxW / 2.f, BoxY0 + BoxH / 2.f);
+	const FVector2f Extent = Caps.IsEmpty() ? FVector2f::ZeroVector : Bounds.GetSize();
+
+	// In keys: the panel is the keys plus its border
+	const FVector2f PanelKeys = Extent + FVector2f(6.f / 26.f);
+	float Pitch = 0.f;
+	if (!Caps.IsEmpty())
+	{
+		const float MouseKeys = bMouse ? PanelKeys.Y * MouseAspect : 0.f;
+		Pitch = FMath::Min3(26.f, (Area.X - (bMouse ? MouseGap : 0.f)) / (PanelKeys.X + MouseKeys), Area.Y / PanelKeys.Y);
+	}
+	const FVector2f Panel = PanelKeys * Pitch;
+	const float MouseHeight = Caps.IsEmpty() ? MouseHeightAlone : Panel.Y;
+	const FVector2f MouseSize = bMouse ? FVector2f(MouseHeight * MouseAspect, MouseHeight) : FVector2f::ZeroVector;
+	const float GroupWidth = Panel.X + MouseSize.X + (bMouse && !Caps.IsEmpty() ? MouseGap : 0.f);
+	const float Left = BoxCenter.X - GroupWidth / 2.f;
 
 	if (bMouse)
 	{
-		const FVector2f Center(BoxX0 + BoxW - Margin - MouseSize.X / 2.f, BoxY0 + BoxH / 2.f);
+		// Drawn at 46 x 69 and scaled to its height
+		const float MouseScale = MouseHeight / MouseHeightAlone;
+		const FVector2f Center(Left + GroupWidth - MouseSize.X / 2.f, BoxCenter.Y);
 		const FVector2f Top = Center - FVector2f(0.f, MouseSize.Y / 2.f);
-		constexpr float MouseRadius = 20.f;
+		const float MouseRadius = 20.f * MouseScale;
 		const bool bWheel = Held.Contains(EKeys::MiddleMouseButton) || FPlatformTime::Seconds() - WheelTime < 0.15;
 		P.Box(LayerBack, Center, MouseSize, MouseRadius, BodyColor);
 
 		// Each button is the body's rounded top inset by a margin, on its side of the split
-		const auto PaintButton = [&P, &Center, &Top, &MouseSize](float Side, bool bOn)
+		const auto PaintButton = [&P, &Center, &Top, &MouseSize, MouseScale, MouseRadius](float Side, bool bOn)
 		{
-			constexpr float Inset = 3.f;
-			constexpr float Split = 1.5f;
-			constexpr float Height = 25.f;
-			constexpr float Corner = 2.f;
+			const float Inset = 3.f * MouseScale;
+			const float Split = 1.5f * MouseScale;
+			const float Height = 25.f * MouseScale;
+			const float Corner = 2.f * MouseScale;
 			const float Radius = MouseRadius - Inset;
 			const float Outer = MouseSize.X / 2.f - Inset;
 			const float Bottom = Top.Y + Inset + Height;
@@ -990,38 +1165,22 @@ void SKzInputDisplay::PaintKeyboard(const FKzInputDisplayPainter& P) const
 				Point.X = Center.X + Side * Point.X;
 			}
 
-			P.Fill(LayerPart, Triangulate(Shape), PartColor(bOn));
-			P.Lines(LayerPart, ToFloat(Shape, true), PartColor(bOn), P.Pixel());
+			P.Polygon(LayerPart, Shape, PartColor(bOn));
 		};
 		PaintButton(-1.f, Held.Contains(EKeys::LeftMouseButton));
 		PaintButton(1.f, Held.Contains(EKeys::RightMouseButton));
-		P.Box(LayerThumb, Top + FVector2f(0.f, 15.5f), FVector2f(6.f, 12.f), 3.f, bWheel ? OnColor : DarkColor);
+		P.Box(LayerThumb, Top + FVector2f(0.f, 15.5f) * MouseScale, FVector2f(6.f, 12.f) * MouseScale, 3.f * MouseScale, bWheel ? OnColor : DarkColor);
 	}
 
-	// Cropped to the part of the keyboard they span
-	TArray<const FKeyCap*> Caps;
-	FBox2f Bounds(ForceInit);
-	for (const FKeyCap& Cap : GetKeyboardLayout())
-	{
-		if (BoundKeys.Contains(Cap.Key) || Held.Contains(Cap.Key))
-		{
-			Caps.Add(&Cap);
-			Bounds += FVector2f(Cap.X, Cap.Y);
-			Bounds += FVector2f(Cap.X + Cap.W, Cap.Y + 1.f);
-		}
-	}
 	if (Caps.IsEmpty())
 	{
 		return;
 	}
 
-	const FVector2f AreaCenter = (AreaMin + AreaMax) / 2.f;
-	const FVector2f Area = AreaMax - AreaMin;
-	const FVector2f Extent = Bounds.GetSize();
-	const float Pitch = FMath::Min3(26.f, Area.X / Extent.X, Area.Y / Extent.Y);
+	const FVector2f PanelCenter(Left + Panel.X / 2.f, BoxCenter.Y);
 	const float Gap = Pitch * 3.f / 26.f;
-	const FVector2f Corner = AreaCenter - Extent * Pitch / 2.f - Bounds.Min * Pitch;
-	P.Box(LayerBack, AreaCenter, Extent * Pitch + FVector2f(Gap * 2.f), Pitch * 6.f / 26.f, BodyColor);
+	const FVector2f Corner = PanelCenter - Extent * Pitch / 2.f - Bounds.Min * Pitch;
+	P.Box(LayerBack, PanelCenter, Panel, Pitch * 6.f / 26.f, BodyColor);
 
 	for (const FKeyCap* Cap : Caps)
 	{
@@ -1078,6 +1237,15 @@ void SKzInputDisplay::PaintTape(FKzInputDisplayPainter& P, EKzUIInputDevice Devi
 				Tokens.Add(WordToken(TEXT("+")));
 			}
 			AddKeyTokens(Tokens, Key, Device);
+		}
+
+		// With a shaft, a direction reads at a glance
+		for (FToken& Token : Tokens)
+		{
+			if (Token.Glyph == EGlyph::Arrow)
+			{
+				Token.Glyph = EGlyph::SolidArrow;
+			}
 		}
 
 		const float Width = FKzInputDisplayPainter::TokensWidth(Tokens, 10.f) + 12.f;
