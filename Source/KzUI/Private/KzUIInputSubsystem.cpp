@@ -7,6 +7,7 @@
 #include "KzUISoundTheme.h"
 #include "KzUIIconTheme.h"
 #include "KzPromptWidget.h"
+#include "SKzInputDisplay.h"
 
 #include "Containers/Ticker.h"
 #include "Engine/AssetManager.h"
@@ -152,6 +153,19 @@ namespace
 		),
 		ECVF_Cheat);
 
+	TAutoConsoleVariable<bool> CVarInputDisplay(
+		TEXT("kzui.InputDisplay"),
+		false,
+		TEXT("Draws every player's pad or keyboard on screen with their latest presses, to debug input. Placed and sized in the KzUI project settings."),
+		FConsoleVariableDelegate::CreateLambda([](IConsoleVariable*)
+			{
+				ForEachSubsystem([](UKzUIInputSubsystem& Subsystem) { Subsystem.RefreshInputDisplay(); });
+			}
+		));
+
+	/** Above every KzUI layer, menus included. */
+	constexpr int32 InputDisplayZOrder = 10000;
+
 	TOptional<EKzUIInputDevice> GetForcedDevice()
 	{
 		const int64 Value = StaticEnum<EKzUIInputDevice>()->GetValueByNameString(CVarForceDevice.GetValueOnGameThread());
@@ -237,6 +251,7 @@ void UKzUIInputSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 				SetCurrentInputDevice(Device);
 			}
 			ApplyCursorPolicy();
+			RefreshInputDisplay();
 			return false;
 		}
 	));
@@ -288,6 +303,7 @@ void UKzUIInputSubsystem::Deinitialize()
 	}
 	PlayerControllerHandle.Reset();
 
+	ShowInputDisplay(false);
 	WidgetStack.Empty();
 	Super::Deinitialize();
 }
@@ -509,6 +525,38 @@ UKzUIIconTheme* UKzUIInputSubsystem::GetIconTheme() const
 	return IconThemeOverride ? IconThemeOverride.Get() : UKzUIInputSettings::Get()->IconTheme.LoadSynchronous();
 }
 
+void UKzUIInputSubsystem::HandleControlMappingsRebuilt()
+{
+	if (InputDisplay)
+	{
+		InputDisplay->RefreshBoundKeys();
+	}
+	OnInputMappingsChanged.Broadcast();
+}
+
+void UKzUIInputSubsystem::RefreshInputDisplay()
+{
+	ShowInputDisplay(CVarInputDisplay.GetValueOnGameThread());
+}
+
+void UKzUIInputSubsystem::ShowInputDisplay(bool bShow)
+{
+	ULocalPlayer* LocalPlayer = GetLocalPlayer<ULocalPlayer>();
+	UGameViewportClient* ViewportClient = LocalPlayer ? LocalPlayer->ViewportClient.Get() : nullptr;
+	if (InputDisplay && ViewportClient)
+	{
+		ViewportClient->RemoveViewportWidgetForPlayer(LocalPlayer, InputDisplay.ToSharedRef());
+	}
+	InputDisplay.Reset();
+
+	// Straight on the player's viewport rather than on a HUD layer: it shows over menus and in recordings, whatever the game puts up
+	if (bShow && ViewportClient)
+	{
+		InputDisplay = SNew(SKzInputDisplay, this);
+		ViewportClient->AddViewportWidgetForPlayer(LocalPlayer, InputDisplay.ToSharedRef(), InputDisplayZOrder);
+	}
+}
+
 void UKzUIInputSubsystem::OnAppActivationChanged(bool bActivated)
 {
 	if (bActivated)
@@ -532,6 +580,10 @@ void UKzUIInputSubsystem::OnAppActivationChanged(bool bActivated)
 	if (InputPreprocessor && FSlateApplication::IsInitialized())
 	{
 		InputPreprocessor->ReleaseStickKeys(FSlateApplication::Get());
+	}
+	if (InputDisplay)
+	{
+		InputDisplay->ClearInput();
 	}
 
 	const ULocalPlayer* LocalPlayer = GetLocalPlayer<ULocalPlayer>();

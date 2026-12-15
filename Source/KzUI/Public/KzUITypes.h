@@ -53,6 +53,13 @@ enum class EKzUIWidgetState : uint8
 	Normal, Hovered, Selected, Disabled
 };
 
+/** One of nine spots on the screen: a corner, the middle of a side or the center. */
+UENUM()
+enum class EKzUIScreenAnchor : uint8
+{
+	TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight
+};
+
 UENUM(BlueprintType)
 enum class EKzUICursorPolicy : uint8
 {

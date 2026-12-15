@@ -154,6 +154,25 @@ public:
 	/** Where the level is in UILevels; INDEX_NONE outside it. */
 	int32 FindUILevel(FGameplayTag Level) const;
 
+	/** Where the input display (kzui.InputDisplay) sits on the player's screen. */
+	UPROPERTY(Category = "Input Display", EditAnywhere, Config, meta = (DisplayName = "Anchor"))
+	EKzUIScreenAnchor InputDisplayAnchor = EKzUIScreenAnchor::BottomRight;
+
+	/** Height of the whole input display, pad and history, as a share of the player's screen height. */
+	UPROPERTY(Category = "Input Display", EditAnywhere, Config, meta = (DisplayName = "Size", ClampMin = 10, ClampMax = 100, Units = "Percent"))
+	float InputDisplaySize = 45.0f;
+
+	/** Distance from the screen edges the anchor touches, in Slate units. */
+	UPROPERTY(Category = "Input Display", EditAnywhere, Config, meta = (DisplayName = "Offset"))
+	FVector2D InputDisplayOffset = FVector2D(32.0, 32.0);
+
+	UPROPERTY(Category = "Input Display", EditAnywhere, Config, meta = (DisplayName = "Opacity", ClampMin = 0, ClampMax = 100, Units = "Percent"))
+	float InputDisplayOpacity = 80.0f;
+
+	/** Names the device being drawn above it. */
+	UPROPERTY(Category = "Input Display", EditAnywhere, Config, meta = (DisplayName = "Device Name"))
+	bool bInputDisplayDeviceName = false;
+
 private:
 	void AddMissingInputs();
 

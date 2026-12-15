@@ -15,6 +15,7 @@ struct FFocusEvent;
 class UKzUserWidget;
 class UKzUISoundTheme;
 class UKzUIIconTheme;
+class SKzInputDisplay;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzUIInputDeviceChangedSignature, EKzUIInputDevice, InputDevice);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FKzUIGamepadConnectionChangedSignature, bool, bConnected);
@@ -57,6 +58,8 @@ private:
 
 	/** Keeps the project prompt class loaded, so ShowPrompt does not load it synchronously mid game. */
 	TSharedPtr<FStreamableHandle> PromptClassHandle;
+
+	TSharedPtr<SKzInputDisplay> InputDisplay;
 
 	bool bGamepadConnected = false;
 
@@ -143,12 +146,17 @@ public:
 	UFUNCTION(Category = KzUI, BlueprintPure)
 	UKzUIIconTheme* GetIconTheme() const;
 
+	/** Shows or hides this player's input display as kzui.InputDisplay says. Showing it again starts its history over. */
+	void RefreshInputDisplay();
+
 private:
 	/** Reads whether the player has a connected pad, broadcasting the change. */
 	void RefreshGamepadConnection(bool bBroadcast);
 
 	UFUNCTION()
-	void HandleControlMappingsRebuilt() { OnInputMappingsChanged.Broadcast(); }
+	void HandleControlMappingsRebuilt();
+
+	void ShowInputDisplay(bool bShow);
 
 	void OnAppActivationChanged(bool bActivated);
 
