@@ -4,6 +4,7 @@
 #include "KzUIInputSettings.h"
 #include "KzUIInputSubsystem.h"
 
+#include "Algo/AnyOf.h"
 #include "Algo/Reverse.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "EnhancedActionKeyMapping.h"
@@ -173,9 +174,9 @@ namespace
 		{
 			Out.Add(FVector2f(Point));
 		}
-		if (bClose && !Out.IsEmpty())
+		if (bClose && !Points.IsEmpty())
 		{
-			Out.Add(Out[0]);
+			Out.Add(FVector2f(Points[0]));
 		}
 		return Out;
 	}
@@ -943,7 +944,9 @@ void SKzInputDisplay::PaintPad(const FKzInputDisplayPainter& P, EKzUIInputDevice
 
 void SKzInputDisplay::PaintKeyboard(const FKzInputDisplayPainter& P) const
 {
-	const bool bMouse = UKzUIInputSettings::Get()->bSupportsMouse;
+	// The mouse is there whenever the game binds it, even if menus ignore it
+	const auto IsMouse = [](const FKey& Key) { return Key.IsMouseButton(); };
+	const bool bMouse = Algo::AnyOf(BoundKeys, IsMouse) || Algo::AnyOf(Held, IsMouse);
 	const FVector2f MouseSize(46.f, 69.f);
 	constexpr float Margin = 4.f;
 	const FVector2f AreaMin(BoxX0 + Margin, BoxY0 + Margin);
@@ -953,11 +956,45 @@ void SKzInputDisplay::PaintKeyboard(const FKzInputDisplayPainter& P) const
 	{
 		const FVector2f Center(BoxX0 + BoxW - Margin - MouseSize.X / 2.f, BoxY0 + BoxH / 2.f);
 		const FVector2f Top = Center - FVector2f(0.f, MouseSize.Y / 2.f);
-		const FVector2f ButtonSize(18.5f, 25.f);
+		constexpr float MouseRadius = 20.f;
 		const bool bWheel = Held.Contains(EKeys::MiddleMouseButton) || FPlatformTime::Seconds() - WheelTime < 0.15;
-		P.Box(LayerBack, Center, MouseSize, 20.f, BodyColor);
-		P.Box(LayerPart, Top + FVector2f(-ButtonSize.X / 2.f - 1.5f, 3.f + ButtonSize.Y / 2.f), ButtonSize, FVector4f(17.f, 2.f, 2.f, 2.f), PartColor(Held.Contains(EKeys::LeftMouseButton)));
-		P.Box(LayerPart, Top + FVector2f(ButtonSize.X / 2.f + 1.5f, 3.f + ButtonSize.Y / 2.f), ButtonSize, FVector4f(2.f, 17.f, 2.f, 2.f), PartColor(Held.Contains(EKeys::RightMouseButton)));
+		P.Box(LayerBack, Center, MouseSize, MouseRadius, BodyColor);
+
+		// Each button is the body's rounded top inset by a margin, on its side of the split
+		const auto PaintButton = [&P, &Center, &Top, &MouseSize](float Side, bool bOn)
+		{
+			constexpr float Inset = 3.f;
+			constexpr float Split = 1.5f;
+			constexpr float Height = 25.f;
+			constexpr float Corner = 2.f;
+			const float Radius = MouseRadius - Inset;
+			const float Outer = MouseSize.X / 2.f - Inset;
+			const float Bottom = Top.Y + Inset + Height;
+
+			// Distance out from the middle, then height
+			TArray<FVector2D> Shape = { FVector2D(Split, Top.Y + Inset) };
+			const auto Arc = [&Shape](float ArcX, float ArcY, float ArcRadius, float FromDegrees)
+			{
+				constexpr int32 Steps = 12;
+				for (int32 Step = 0; Step <= Steps; ++Step)
+				{
+					const float Angle = FMath::DegreesToRadians(FromDegrees + 90.f * Step / Steps);
+					Shape.Add(FVector2D(ArcX + ArcRadius * FMath::Cos(Angle), ArcY + ArcRadius * FMath::Sin(Angle)));
+				}
+			};
+			Arc(Outer - Radius, Top.Y + Inset + Radius, Radius, -90.f);
+			Arc(Outer - Corner, Bottom - Corner, Corner, 0.f);
+			Arc(Split + Corner, Bottom - Corner, Corner, 90.f);
+			for (FVector2D& Point : Shape)
+			{
+				Point.X = Center.X + Side * Point.X;
+			}
+
+			P.Fill(LayerPart, Triangulate(Shape), PartColor(bOn));
+			P.Lines(LayerPart, ToFloat(Shape, true), PartColor(bOn), P.Pixel());
+		};
+		PaintButton(-1.f, Held.Contains(EKeys::LeftMouseButton));
+		PaintButton(1.f, Held.Contains(EKeys::RightMouseButton));
 		P.Box(LayerThumb, Top + FVector2f(0.f, 15.5f), FVector2f(6.f, 12.f), 3.f, bWheel ? OnColor : DarkColor);
 	}
 
