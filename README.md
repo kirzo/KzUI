@@ -93,7 +93,7 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 - **`UKzUIInputSettings`**: project-wide key map per input, with a keyboard override and per-pad-family overrides (Xbox / PlayStation / Nintendo, picked by each player's last controller) in `Override`, `Additive` or `Subtractive` mode, a trigger config per input, device-name mappings, cursor policy, default themes and prompt class.
 - **Input triggers**: `Press`, `DoubleTap`, `Chord` (Enhanced-Input-style: required inputs held first), `Hold` (with `GetInputHoldProgress` for progress bars).
 - **`UKzUIInputSubsystem`** (per local player): widget stack, focus restore policy, input suspension (`SuspendInput` / solo-input screens), input device tracking with change broadcasts, per-player theme overrides.
-- **`FKzUIStickKeyProcessor`**: normalizes analog sticks into digital `Gamepad_*Stick_*` keys with hysteresis and key-repeat for **every** gamepad backend, including pads that GameInput treats as generic controllers and that never send those keys natively.
+- **`FKzUIInputPreprocessor`**: normalizes analog sticks into digital `Gamepad_*Stick_*` keys with hysteresis and key-repeat for **every** gamepad backend, including pads that GameInput treats as generic controllers and that never send those keys natively. It also keeps a press where it began: a key still held as a screen closes does nothing in the game until it is released.
 - **Input display** (`kzui.InputDisplay 1`): each player's pad or keyboard drawn on screen, with their latest presses on a tape below it timed in frames at 30 fps, to debug input. It follows the device in use (Xbox, PlayStation and Switch layouts; the keyboard shows only the keys the game binds, plus the mouse). Anchor, Size, Offset, Opacity and Device Name are under Project Settings > KzUI > Input Display.
 
 ### Widgets
@@ -517,7 +517,7 @@ KzUI/
 │   │   │   ├── KzHUD.h                   # Screen layers, hidden layers and pause, per player and map
 │   │   │   ├── KzInputDeviceListener.h
 │   │   │   └── KzUIFunctionLibrary.h
-│   │   └── Private/                      # Implementations + FKzUIStickKeyProcessor
+│   │   └── Private/                      # Implementations + FKzUIInputPreprocessor
 │   ├── KzUIUncooked/             # K2 nodes (Switch on Option)
 │   └── KzUIEditor/               # Factories and details customizations
 ├── KzUI.uplugin

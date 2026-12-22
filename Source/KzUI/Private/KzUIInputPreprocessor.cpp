@@ -10,6 +10,7 @@
 #include "GenericPlatform/InputDeviceRegistry.h"
 #include "InputCoreTypes.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Widgets/SViewport.h"
 
 namespace
 {
@@ -79,13 +80,14 @@ bool FKzUIInputPreprocessor::HandleKeyDownEvent(FSlateApplication& SlateApp, con
 	if (!bInjecting)
 	{
 		TrackDevice(InKeyEvent, InKeyEvent.GetKey());
-		return !UKzUIInputSubsystem::IsConsoleActive() && IsStickDirectionKey(InKeyEvent.GetKey());
+		return (!UKzUIInputSubsystem::IsConsoleActive() && IsStickDirectionKey(InKeyEvent.GetKey())) || TrackPress(SlateApp, InKeyEvent);
 	}
 	return false;
 }
 
 bool FKzUIInputPreprocessor::HandleKeyUpEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent)
 {
+	PressesOutsideGame.Remove(TPair<int32, FKey>(InKeyEvent.GetUserIndex(), InKeyEvent.GetKey()));
 	return !bInjecting && !UKzUIInputSubsystem::IsConsoleActive() && IsStickDirectionKey(InKeyEvent.GetKey());
 }
 
@@ -203,6 +205,28 @@ void FKzUIInputPreprocessor::TrackDevice(const FInputEvent& InEvent, const FKey&
 	{
 		Subsystem->SetCurrentInputDevice(Device);
 	}
+}
+
+bool FKzUIInputPreprocessor::TrackPress(const FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent)
+{
+	const TPair<int32, FKey> Press(InKeyEvent.GetUserIndex(), InKeyEvent.GetKey());
+	const TSharedPtr<SViewport> GameViewport = SlateApp.GetGameViewport();
+	const bool bGameFocused = GameViewport && SlateApp.GetUserFocusedWidget(Press.Key) == GameViewport;
+
+	if (InKeyEvent.IsRepeat())
+	{
+		return bGameFocused && PressesOutsideGame.Contains(Press);
+	}
+
+	if (bGameFocused)
+	{
+		PressesOutsideGame.Remove(Press);
+	}
+	else
+	{
+		PressesOutsideGame.Add(Press);
+	}
+	return false;
 }
 
 void FKzUIInputPreprocessor::InjectKeyEvent(FSlateApplication& SlateApp, const FKey& Key, int32 UserIndex, FInputDeviceId DeviceId, bool bPress, bool bRepeat)
