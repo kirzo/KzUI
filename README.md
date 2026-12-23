@@ -44,6 +44,7 @@
   - [15. Layers and the HUD](#15-layers-and-the-hud)
   - [16. Placing Widgets per Camera](#16-placing-widgets-per-camera)
   - [17. UI Levels](#17-ui-levels)
+  - [18. Text Crawls](#18-text-crawls)
 - [Notes and Caveats](#notes-and-caveats)
 - [Asset Naming](#asset-naming)
 - [Repository Layout](#repository-layout)
@@ -105,6 +106,7 @@ A few deliberate design decisions shape the whole plugin; knowing them makes eve
 - **`UKzImage` / `UKzInputIcon` / `UKzUIFlipbook`**: image with per-state looks, soft-texture streaming helpers, flipbook playback synced to a global clock, dynamic material parameter access; the input icon resolves itself from the icon theme and refreshes on device changes.
 - **`UKzProgressBar`**: progress bar with per-state looks, so a slider row's bar reacts with its texts.
 - **`UKzPlacementBox` / `UKzScreenPlacementComponent`**: a box that moves its content to where the player's current camera says, by tag, so a menu can sit somewhere else in each shot of a cinematic.
+- **`UKzTextCrawl`**: paragraphs of text that scroll up as far as you tell them, such as a letter that follows the voice reading it or the credits, each kind of paragraph with its own style.
 - **`UKzUILevelBox`**: a box that shows its content only from a UI level on, the one the player picks in the settings among the levels the project lists (None, Minimal, Full...).
 
 ### Themes and styles
@@ -457,6 +459,28 @@ Players choose how much UI they see, in steps the project defines: None, Minimal
 The box adds to whatever else hides the element: its own Visibility and the HUD's hidden layers still apply. A box with no Level, or one outside the list, always shows, and so does every box while the list is empty. The designer always shows the content.
 
 Anything that is not a widget asks **Is UI Level Shown** with the level it belongs to; **Get UI Level** and **Set UI Level** read and change the pick. The pick is saved per machine, in the GameUserSettings ini, and takes effect as it changes.
+
+### 18. Text Crawls
+
+A **Kz Text Crawl** (Palette → Kz UI) scrolls paragraphs of text up through its area. It has no clock: your widget gives it the text and tells it how far along it is, and the text glides there.
+
+1. Put it in your widget and give it a fixed area, such as a column of a Canvas Panel. The text wraps to its width and is cut at its edges.
+2. Fill in **Paragraphs** for a fixed text, or call **Set Paragraphs** from the graph. Each paragraph has its **Text**, **Tags** that say what it is, not how it looks (`Text.Title`, `Text.Name`), and, for text that follows a voice, the **Duration** of its voice.
+3. In **Default Style**, set the **Style** (a text block style, as in [4](#4-text-styles-and-widget-states)), **Justification** and **Padding** of an ordinary paragraph. In **Styles**, add the same for each tag that looks different. A tag not listed takes its parent's style.
+4. While it plays, call one of these every tick:
+   - **Set Paragraph Progress** (Index, Progress) for text that follows a voice: which paragraph is being read, and how far through it the voice is.
+   - **Set Progress** for credits. 0 is all of the text below the bottom edge and 1 all of it past the top, so elapsed time over the length of the music makes both end together.
+
+**Constant Speed** says how the text follows a voice:
+
+- On, the default, the whole text goes at one speed, with its first line at **Reading Height** when the voice starts and its last when it ends. What is being said drifts a little above or below that height, as some paragraphs are read faster than others. It needs the Duration of the paragraphs; without them it works as if it were off.
+- Off, each paragraph is held at **Reading Height**, its first line at 0 and its last at 1. The text goes at the pace of the voice, stops in its silences and crosses the space between two paragraphs in the **Smoothing Time**.
+
+**Setting the current paragraph apart.** The paragraph being read takes the **Selected** look of its style, blending into it with that look's transition. To leave it like the rest, leave Selected empty. Change its color, opacity or scale rather than its font, which switches at once and can move the lines.
+
+**Smoothing Time** evens out any change of pace; 0 follows the progress exactly. **Preview Progress** moves the text in the designer.
+
+The crawl draws nothing but text. The background goes in the widget that holds it, and so does a fade at the edges: put the crawl in a **Retainer Box** with an effect material that lowers the alpha towards the top and the bottom.
 
 ---
 
