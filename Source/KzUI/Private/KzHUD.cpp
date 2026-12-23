@@ -188,7 +188,9 @@ bool AKzHUD::StepFades(float DeltaTime)
 		}
 
 		const FKzUILayer& Layer = UKzUIInputSettings::Get()->GetLayer(Entry.Layer);
-		const float Time = bLayerHidden ? Layer.FadeOutTime : Layer.FadeInTime;
+		// Hidden before it was ever drawn, as on the map's first tick, it starts hidden instead of fading out
+		const bool bNeverDrawn = Widget->GetCachedGeometry().GetLocalSize().IsZero();
+		const float Time = bLayerHidden ? (bNeverDrawn ? 0.0f : Layer.FadeOutTime) : Layer.FadeInTime;
 		const float Step = Time > 0.0f ? DeltaTime / Time : 1.0f;
 		Entry.Alpha = bLayerHidden ? FMath::Max(Entry.Alpha - Step, 0.0f) : FMath::Min(Entry.Alpha + Step, 1.0f);
 		Widget->SetRenderOpacity(Entry.ShownOpacity * Entry.Alpha);
