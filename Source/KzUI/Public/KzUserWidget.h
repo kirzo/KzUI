@@ -51,7 +51,7 @@ public:
 	UPROPERTY(Category = "KzUI|Input", EditAnywhere, meta = (Bitmask, BitmaskEnum = "/Script/KzUI.EKzUIInputType"))
 	uint32 InputMask = 0;
 
-	/** Inputs whose Triggered event fires on every key event, repeats included, instead of once per press. They skip the pressed state: their trigger is ignored, Held never fires, a Chord cannot require them, and every key up fires Released even if its key down went elsewhere. */
+	/** Inputs whose Triggered event fires on every key event, repeats included, instead of once per press. They skip the pressed state: their trigger is ignored, Held never fires, a Chord cannot require them, and every key up fires Released even if its key down went elsewhere, though it is only consumed when its key down was. */
 	UPROPERTY(Category = "KzUI|Input", EditAnywhere, meta = (Bitmask, BitmaskEnum = "/Script/KzUI.EKzUIInputType"))
 	uint32 ContinuousInputMask = 0;
 
@@ -80,6 +80,9 @@ private:
 	bool bActive = false;
 
 	TMap<EKzUIInputType, FKzUIInputPressedState> InputPressedState;
+
+	/** Keys of continuous inputs whose first key down was consumed, so their key up is too. */
+	TSet<FKey> ConsumedContinuousKeys;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UKzUserWidget> ChildWidget;

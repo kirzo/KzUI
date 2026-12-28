@@ -581,6 +581,7 @@ void UKzUserWidget::ClearInput()
 	// Released handler may clear the input again
 	TMap<EKzUIInputType, FKzUIInputPressedState> ClearedState = MoveTemp(InputPressedState);
 	InputPressedState.Empty();
+	ConsumedContinuousKeys.Empty();
 	LastTapTime.Empty();
 
 	// Losing the input cancels every in-flight press: notify so pending feedback can be undone
@@ -704,7 +705,18 @@ EKzUIInputResult UKzUserWidget::ProcessInputPressed(const EKzUIInputType Input, 
 	// Continuous inputs repeat on every key event and keep plain Press semantics
 	if (ContinuousInputMask & (1 << (uint8)Input))
 	{
-		return SupportsInput(Input) ? FireInputTriggered(Input) : EKzUIInputResult::Ignored;
+		const EKzUIInputResult Result = SupportsInput(Input) ? FireInputTriggered(Input) : EKzUIInputResult::Ignored;
+
+		// Only the first key down decides who owns the key: repeats may belong to a press the game already has
+		if (!bRepeat && Result == EKzUIInputResult::Handled)
+		{
+			ConsumedContinuousKeys.Add(Key);
+		}
+		else if (!bRepeat)
+		{
+			ConsumedContinuousKeys.Remove(Key);
+		}
+		return Result;
 	}
 
 	// A repeat can never start a press: its original key down went to a previous focus owner
@@ -810,7 +822,15 @@ EKzUIInputResult UKzUserWidget::ProcessInputReleased(const EKzUIInputType Input,
 {
 	if (ContinuousInputMask & (1 << (uint8)Input))
 	{
-		return SupportsInput(Input) ? FireInputReleased(Input, false) : EKzUIInputResult::Ignored;
+		const bool bWasConsumed = ConsumedContinuousKeys.Remove(Key) > 0;
+		if (!SupportsInput(Input))
+		{
+			return EKzUIInputResult::Ignored;
+		}
+
+		// A key held since before the widget took the input must still come up in the game
+		FireInputReleased(Input, false);
+		return bWasConsumed ? EKzUIInputResult::Handled : EKzUIInputResult::Unhandled;
 	}
 
 	if (!IsInputPressed(Input))
