@@ -11,13 +11,17 @@
  * ProgressBar with per-state looks (transform, opacity, loops, and the colour of a text look as its
  * fill), so the bar of a slider row reacts with the row's texts. It is never an option itself: states
  * arrive from the option it belongs to, a KzOptionWidget row or a KzTextBlock's Linked Widgets.
+ *
+ * When its percent drops, the part it lost stays for a moment in Loss Color and then falls.
  */
-UCLASS(meta = (PrioritizeCategories = "Style"))
+UCLASS(meta = (PrioritizeCategories = "Style Loss"))
 class KZUI_API UKzProgressBar : public UProgressBar, public IKzSelectableWidgetInterface
 {
 	GENERATED_BODY()
 
 public:
+	UKzProgressBar(const FObjectInitializer& ObjectInitializer);
+
 	/** Per-state looks. Null leaves the bar as it is. */
 	UPROPERTY(Category = Style, EditAnywhere, BlueprintReadOnly)
 	TSubclassOf<UKzWidgetStyleSet> Style;
@@ -27,6 +31,26 @@ public:
 	UPROPERTY(Category = Style, EditAnywhere)
 	EKzUIWidgetState PreviewState = EKzUIWidgetState::Normal;
 #endif
+
+	/** Whether a drop leaves the lost part on the bar for a moment before it falls. */
+	UPROPERTY(Category = Loss, EditAnywhere, BlueprintReadWrite)
+	bool bShowLoss = true;
+
+	/** Tints the fill image over the lost part, in place of the fill's colour. */
+	UPROPERTY(Category = Loss, EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "bShowLoss", EditConditionHides))
+	FLinearColor LossColor = FLinearColor::FromSRGBColor(FColor(154, 43, 34));
+
+	/** Seconds the lost part stays before it falls. Another loss starts them again, so several in a row fall as one. */
+	UPROPERTY(Category = Loss, EditAnywhere, BlueprintReadWrite, meta = (ClampMin = 0, Units = "Seconds", EditCondition = "bShowLoss", EditConditionHides))
+	float LossHold = 0.35f;
+
+	/** How the lost part falls. It takes the same time however much was lost. */
+	UPROPERTY(Category = Loss, EditAnywhere, BlueprintReadWrite, meta = (EditCondition = "bShowLoss", EditConditionHides))
+	FKzUITransition LossFall;
+
+	/** Takes the current percent with no lost part, for a drop that isn't a loss, such as showing something else. */
+	UFUNCTION(Category = "KzUI|ProgressBar", BlueprintCallable)
+	void SnapLoss();
 
 	/** Replaces the style set and shows its look at once. */
 	UFUNCTION(Category = "KzUI|ProgressBar", BlueprintCallable)

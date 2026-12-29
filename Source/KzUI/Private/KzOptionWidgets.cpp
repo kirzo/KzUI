@@ -2,6 +2,7 @@
 
 #include "KzOptionWidgets.h"
 #include "KzNavigableWidget.h"
+#include "KzProgressBar.h"
 #include "KzTextBlock.h"
 #include "KzUIInputSettings.h"
 
@@ -489,6 +490,12 @@ void UKzSlider::RefreshValueVisuals()
 	if (Bar)
 	{
 		Bar->SetPercent(Value);
+
+		// Turning a setting down loses nothing
+		if (UKzProgressBar* KzBar = Cast<UKzProgressBar>(Bar))
+		{
+			KzBar->SnapLoss();
+		}
 	}
 	if (ValueText)
 	{
