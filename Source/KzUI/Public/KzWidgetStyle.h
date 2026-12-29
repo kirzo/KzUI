@@ -41,6 +41,9 @@ struct KZUI_API FKzUITransition
 	/** Updates per second, for a choppy hand-animated feel. 0 updates every frame. */
 	UPROPERTY(Category = Transition, EditAnywhere, BlueprintReadOnly, meta = (ClampMin = 0))
 	float FramesPerSecond = 0.0f;
+
+	/** Weight of the blend at InTime seconds, which a Curve may take past 1. 1 once it has ended. */
+	float GetWeight(double InTime) const;
 };
 
 /** Shape of a motion's cycle, from rest to the peak pose. */

@@ -110,6 +110,17 @@ namespace
 	}
 }
 
+float FKzUITransition::GetWeight(double InTime) const
+{
+	if (InTime >= Time)
+	{
+		return 1.0f;
+	}
+
+	const float Linear = float(QuantizeTime(InTime, FramesPerSecond)) / Time;
+	return Curve ? Curve->GetFloatValue(Linear) : float(UKismetMathLibrary::Ease(0.0, 1.0, Linear, Easing, BlendExp, Steps));
+}
+
 void FKzStyleAnimator::SetLook(const UKzWidgetStyle* InLook, bool bSnap)
 {
 	if (InLook == Look.Get() && !bSnap)
@@ -153,10 +164,7 @@ void FKzStyleAnimator::Evaluate()
 		return;
 	}
 
-	const FKzUITransition& Transition = Current->Transition;
-	const float Linear = float(QuantizeTime(BlendTime, Transition.FramesPerSecond)) / Transition.Time;
-	const float Alpha = Transition.Curve ? Transition.Curve->GetFloatValue(Linear) : float(UKismetMathLibrary::Ease(0.0, 1.0, Linear, Transition.Easing, Transition.BlendExp, Transition.Steps));
-	Pose = BlendPoses(From, Target, Alpha);
+	Pose = BlendPoses(From, Target, Current->Transition.GetWeight(BlendTime));
 }
 
 void FKzStyleAnimator::Play(SWidget& Widget, const UObject* Owner, TFunction<void(bool bBlending)> ApplyPose)
